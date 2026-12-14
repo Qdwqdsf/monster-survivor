@@ -1,0 +1,4517 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>怪獸倖存者 — Monster Survivor</title>
+  <style>
+    :root {
+      --bg-deep: #0b1410;
+      --panel-bg: rgba(14, 22, 20, 0.86);
+      --panel-border: rgba(236, 198, 112, 0.28);
+      --gold: #f4c762;
+      --gold-soft: #ffe29a;
+      --emerald: #3ee296;
+      --cyan: #57d8ff;
+      --crimson: #ff5666;
+      --violet: #b67cff;
+      --text-main: #f3f7f4;
+      --text-dim: #9db0a6;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      overscroll-behavior: none;
+    }
+
+    #gameCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      z-index: 1;
+    }
+
+    /* HUD */
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      padding: calc(10px + var(--safe-top)) calc(14px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(14px + var(--safe-left));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: opacity 0.2s ease;
+    }
+
+    #hud.hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .hud-top {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: start;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .hud-left {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 260px;
+    }
+
+    .bar-card {
+      background: rgba(10, 17, 15, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 6px 9px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    .stat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      letter-spacing: 0.3px;
+    }
+
+    .bar-track {
+      position: relative;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      transition: width 0.14s ease-out;
+    }
+
+    #hpBarFill {
+      background: linear-gradient(90deg, #e63b4d, #ff6c7b);
+      box-shadow: 0 0 10px rgba(255, 86, 102, 0.55);
+    }
+
+    #xpBarFill {
+      width: 0%;
+      background: linear-gradient(90deg, #32a8ff, #6bf3ff);
+      box-shadow: 0 0 10px rgba(87, 216, 255, 0.55);
+    }
+
+    .lvl-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(87, 216, 255, 0.18);
+      border: 1px solid rgba(87, 216, 255, 0.42);
+      color: #a4ebff;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .skill-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .skill-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 6px;
+      border-radius: 8px;
+      background: rgba(12, 20, 18, 0.78);
+      border: 1px solid rgba(244, 199, 98, 0.28);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gold-soft);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .skill-chip svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .hud-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .timer-pill {
+      background: rgba(10, 17, 15, 0.8);
+      border: 1px solid rgba(244, 199, 98, 0.35);
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--gold-soft);
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), 0 0 18px rgba(244, 199, 98, 0.14);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .boss-hud {
+      width: min(320px, 56vw);
+      background: rgba(24, 10, 10, 0.86);
+      border: 1px solid rgba(255, 118, 64, 0.55);
+      border-radius: 12px;
+      padding: 6px 10px;
+      box-shadow: 0 0 22px rgba(255, 92, 48, 0.35);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .boss-hud.hidden {
+      display: none;
+    }
+
+    .boss-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: #ffb47b;
+      margin-bottom: 4px;
+    }
+
+    .boss-track {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    #bossHpFill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ff3a2d, #ff9929, #ffd15c);
+      box-shadow: 0 0 12px rgba(255, 102, 42, 0.7);
+      transition: width 0.1s linear;
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .kill-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(10, 17, 15, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 7px 11px;
+      font-size: 13px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      appearance: none;
+      border: 1px solid rgba(244, 199, 98, 0.32);
+      background: rgba(15, 24, 21, 0.84);
+      color: var(--text-main);
+      border-radius: 12px;
+      width: 40px;
+      height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 17px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--gold);
+      background: rgba(26, 40, 34, 0.92);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.93);
+    }
+
+    .wave-banner {
+      position: fixed;
+      top: 22%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.92);
+      z-index: 15;
+      pointer-events: none;
+      padding: 10px 22px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(25, 16, 35, 0.9), rgba(45, 22, 28, 0.9));
+      border: 1px solid rgba(244, 199, 98, 0.55);
+      color: var(--gold-soft);
+      font-size: clamp(14px, 3vw, 19px);
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-align: center;
+      white-space: nowrap;
+      box-shadow: 0 0 28px rgba(244, 199, 98, 0.25);
+      opacity: 0;
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+
+    .wave-banner.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .wave-banner.boss-alert {
+      background: linear-gradient(135deg, rgba(64, 14, 10, 0.94), rgba(110, 30, 12, 0.94));
+      border-color: rgba(255, 130, 62, 0.85);
+      color: #ffd59a;
+      box-shadow: 0 0 36px rgba(255, 80, 30, 0.45);
+    }
+
+    /* Overlays */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(14px + var(--safe-top)) calc(14px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(14px + var(--safe-left));
+      background: radial-gradient(circle at center, rgba(11, 22, 18, 0.62), rgba(5, 9, 8, 0.86));
+      backdrop-filter: blur(7px);
+      -webkit-backdrop-filter: blur(7px);
+      transition: opacity 0.22s ease;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .panel {
+      width: min(560px, 100%);
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: linear-gradient(165deg, rgba(20, 31, 27, 0.95), rgba(11, 17, 15, 0.97));
+      border: 1px solid var(--panel-border);
+      border-radius: 22px;
+      padding: 22px 22px 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(62, 226, 150, 0.08);
+      text-align: center;
+      animation: popIn 0.24s cubic-bezier(0.2, 0.85, 0.35, 1.1);
+    }
+
+    .panel.wide {
+      width: min(860px, 100%);
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.93) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .game-title {
+      margin: 0;
+      font-size: clamp(28px, 6vw, 42px);
+      font-weight: 900;
+      letter-spacing: 2px;
+      background: linear-gradient(180deg, #fff4cb 0%, #f4c762 55%, #d6852c 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 4px 14px rgba(244, 199, 98, 0.32));
+    }
+
+    .game-subtitle {
+      margin: 4px 0 10px;
+      font-size: 12px;
+      letter-spacing: 3px;
+      color: var(--emerald);
+      font-weight: 700;
+      opacity: 0.9;
+    }
+
+    .hero-showcase {
+      width: 112px;
+      height: 112px;
+      margin: 4px auto 10px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(62, 226, 150, 0.18), rgba(14, 24, 21, 0.65) 70%);
+      border: 1px solid rgba(62, 226, 150, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 26px rgba(62, 226, 150, 0.18);
+    }
+
+    #heroPreview {
+      width: 108px;
+      height: 108px;
+      display: block;
+    }
+
+    .record-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+
+    .record-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 12px;
+      padding: 8px 6px;
+    }
+
+    .record-label {
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-bottom: 2px;
+    }
+
+    .record-val {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--gold-soft);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tutorial-box {
+      text-align: left;
+      background: rgba(8, 13, 12, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: #d6e4dc;
+    }
+
+    .tutorial-box h3 {
+      margin: 0 0 6px;
+      font-size: 13px;
+      color: var(--gold);
+      letter-spacing: 0.5px;
+    }
+
+    .tutorial-list {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .tutorial-list li {
+      margin-bottom: 3px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 12px 22px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.08);
+      transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
+      font-family: inherit;
+    }
+
+    .btn:hover {
+      filter: brightness(1.1);
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f6c963, #d9822b);
+      color: #1c1205;
+      border-color: rgba(255, 232, 168, 0.7);
+      box-shadow: 0 6px 22px rgba(235, 152, 48, 0.4);
+      min-width: 170px;
+    }
+
+    .btn-secondary {
+      background: rgba(27, 42, 36, 0.9);
+      border-color: rgba(62, 226, 150, 0.35);
+      color: #d7f9e9;
+    }
+
+    /* Level Up Cards */
+    .levelup-header {
+      margin-bottom: 14px;
+    }
+
+    .levelup-title {
+      margin: 0;
+      font-size: clamp(22px, 4.5vw, 28px);
+      font-weight: 900;
+      color: var(--gold-soft);
+      text-shadow: 0 2px 14px rgba(244, 199, 98, 0.35);
+    }
+
+    .levelup-sub {
+      margin-top: 4px;
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .skill-card {
+      appearance: none;
+      text-align: left;
+      width: 100%;
+      background: linear-gradient(170deg, rgba(31, 46, 42, 0.95), rgba(16, 24, 22, 0.98));
+      border: 1.5px solid rgba(244, 199, 98, 0.32);
+      border-radius: 16px;
+      padding: 14px 13px;
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+      font-family: inherit;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+      transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .skill-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top right, rgba(244, 199, 98, 0.14), transparent 60%);
+      pointer-events: none;
+    }
+
+    .skill-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--gold);
+      box-shadow: 0 12px 30px rgba(244, 199, 98, 0.22);
+    }
+
+    .skill-card:active {
+      transform: scale(0.97);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(10, 16, 15, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .card-icon svg {
+      width: 26px;
+      height: 26px;
+    }
+
+    .card-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .card-name {
+      font-size: 16px;
+      font-weight: 800;
+      color: #fff5d6;
+      line-height: 1.2;
+    }
+
+    .card-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+
+    .badge-lvl {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(62, 226, 150, 0.18);
+      color: #84f7be;
+      border: 1px solid rgba(62, 226, 150, 0.4);
+    }
+
+    .badge-new {
+      background: rgba(244, 199, 98, 0.22);
+      color: #ffe29a;
+      border-color: rgba(244, 199, 98, 0.55);
+    }
+
+    .badge-cat {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .card-desc {
+      font-size: 13px;
+      line-height: 1.48;
+      color: #d4e3da;
+    }
+
+    .card-keyhint {
+      position: absolute;
+      top: 9px;
+      right: 10px;
+      font-size: 11px;
+      font-weight: 800;
+      color: rgba(255, 255, 255, 0.35);
+    }
+
+    .new-record-badge {
+      display: inline-block;
+      margin: 4px 0 10px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(244, 199, 98, 0.28), rgba(255, 145, 77, 0.28));
+      border: 1px solid var(--gold);
+      color: var(--gold-soft);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+    }
+
+    .new-record-badge.hidden {
+      display: none;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 12px 0 14px;
+    }
+
+    .summary-item {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 13px;
+      padding: 10px;
+    }
+
+    .summary-item .label {
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-bottom: 3px;
+    }
+
+    .summary-item .value {
+      font-size: 20px;
+      font-weight: 900;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pause-stats {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin: 10px 0 16px;
+      font-size: 13px;
+      color: #d5e4dc;
+    }
+
+    @media (max-width: 720px) {
+      .hud-top {
+        grid-template-columns: 1fr auto;
+      }
+      .hud-center {
+        grid-column: 1 / -1;
+        order: -1;
+      }
+      .hud-left {
+        max-width: 200px;
+      }
+      .cards-grid {
+        grid-template-columns: 1fr;
+        gap: 9px;
+      }
+      .skill-card {
+        padding: 11px 12px;
+        gap: 5px;
+      }
+      .card-icon {
+        width: 38px;
+        height: 38px;
+      }
+      .card-keyhint {
+        display: none;
+      }
+      .panel {
+        padding: 16px 14px;
+      }
+      .hero-showcase {
+        width: 92px;
+        height: 92px;
+      }
+      #heroPreview {
+        width: 88px;
+        height: 88px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-left">
+        <div class="bar-card">
+          <div class="stat-row">
+            <span>生命值</span>
+            <span id="hpText">100 / 100</span>
+          </div>
+          <div class="bar-track">
+            <div id="hpBarFill" class="bar-fill"></div>
+          </div>
+          <div class="stat-row" style="margin-top: 7px;">
+            <span class="lvl-badge" id="lvlBadge">Lv. 1</span>
+            <span id="xpText" style="color: #9ed9f0; font-size: 11px;">0%</span>
+          </div>
+          <div class="bar-track" style="height: 7px;">
+            <div id="xpBarFill" class="bar-fill"></div>
+          </div>
+        </div>
+        <div id="skillBar" class="skill-bar"></div>
+      </div>
+
+      <div class="hud-center">
+        <div id="timerText" class="timer-pill">00:00</div>
+        <div id="bossHud" class="boss-hud hidden">
+          <div class="boss-header">
+            <span id="bossName">🔥 熔岩巨獸</span>
+            <span id="bossHpText">100%</span>
+          </div>
+          <div class="boss-track">
+            <div id="bossHpFill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="kill-pill" title="擊殺數">
+          <span style="color: #ff7c89;">☠</span>
+          <span id="killText">0</span>
+        </div>
+        <button id="btnMute" class="icon-btn" type="button" aria-label="靜音切換" title="靜音 (M)">🔊</button>
+        <button id="btnPause" class="icon-btn" type="button" aria-label="暫停遊戲" title="暫停 (P/Esc)">⏸</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="waveBanner" class="wave-banner"></div>
+
+  <!-- Start Screen -->
+  <div id="screenStart" class="overlay">
+    <div class="panel">
+      <h1 class="game-title">怪獸倖存者</h1>
+      <div class="game-subtitle">MONSTER SURVIVOR</div>
+
+      <div class="hero-showcase">
+        <canvas id="heroPreview" width="128" height="128"></canvas>
+      </div>
+
+      <div id="startRecords" class="record-strip">
+        <div class="record-box">
+          <div class="record-label">最長存活</div>
+          <div id="bestTimeVal" class="record-val">00:00</div>
+        </div>
+        <div class="record-box">
+          <div class="record-label">最高擊殺</div>
+          <div id="bestKillsVal" class="record-val">0</div>
+        </div>
+        <div class="record-box">
+          <div class="record-label">最高等級</div>
+          <div id="bestLevelVal" class="record-val">Lv. 1</div>
+        </div>
+      </div>
+
+      <div class="tutorial-box">
+        <h3>冒險指南</h3>
+        <ul class="tutorial-list">
+          <li><strong>移動走位：</strong>電腦用 <strong>WASD / 方向鍵</strong>；手機於 <strong>左半螢幕拖動</strong> 虛擬搖桿。</li>
+          <li><strong>自動戰鬥：</strong>史萊姆騎士會自動攻擊最近怪獸，專心走位閃避與收集經驗寶石。</li>
+          <li><strong>升級強化：</strong>拾取寶石升級，從 3 張技能卡選 1 項疊加成長。</li>
+          <li><strong>首領挑戰：</strong>每 60 秒怪獸增強，每 2 分鐘迎戰強敵 <strong>熔岩巨獸</strong>！（P / Esc 可暫停）</li>
+        </ul>
+      </div>
+
+      <div class="btn-row">
+        <button id="btnStart" class="btn btn-primary" type="button">開始冒險</button>
+        <button id="btnStartMute" class="btn btn-secondary" type="button">音效：開啟</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level Up Modal -->
+  <div id="screenLevelUp" class="overlay hidden">
+    <div class="panel wide">
+      <div class="levelup-header">
+        <h2 class="levelup-title">升級！選擇強化技能</h2>
+        <div id="levelUpSub" class="levelup-sub">已達 Lv. 2 — 點選一張卡牌強化你的戰力</div>
+      </div>
+      <div id="levelUpCards" class="cards-grid"></div>
+    </div>
+  </div>
+
+  <!-- Pause Modal -->
+  <div id="screenPause" class="overlay hidden">
+    <div class="panel">
+      <h2 class="levelup-title" style="margin-bottom: 6px;">遊戲暫停</h2>
+      <div id="pauseStats" class="pause-stats"></div>
+      <div class="btn-row">
+        <button id="btnResume" class="btn btn-primary" type="button">繼續冒險</button>
+        <button id="btnPauseRestart" class="btn btn-secondary" type="button">重新開始</button>
+        <button id="btnPauseMute" class="btn btn-secondary" type="button">音效：開啟</button>
+        <button id="btnPauseHome" class="btn" type="button">返回主頁</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="screenGameOver" class="overlay hidden">
+    <div class="panel">
+      <h2 class="levelup-title" style="color: #ff8e99; margin-bottom: 4px;">冒險結束</h2>
+      <div id="newRecordBadge" class="new-record-badge hidden">★ 刷新最高紀錄！ ★</div>
+
+      <div class="summary-grid">
+        <div class="summary-item">
+          <div class="label">存活時間</div>
+          <div id="overTime" class="value">00:00</div>
+        </div>
+        <div class="summary-item">
+          <div class="label">擊殺怪獸</div>
+          <div id="overKills" class="value">0</div>
+        </div>
+        <div class="summary-item">
+          <div class="label">最終等級</div>
+          <div id="overLevel" class="value">Lv. 1</div>
+        </div>
+        <div class="summary-item">
+          <div class="label">擊敗首領</div>
+          <div id="overBosses" class="value">0</div>
+        </div>
+      </div>
+
+      <div class="record-strip" style="margin-top: 6px;">
+        <div class="record-box">
+          <div class="record-label">紀錄存活</div>
+          <div id="overBestTime" class="record-val">00:00</div>
+        </div>
+        <div class="record-box">
+          <div class="record-label">紀錄擊殺</div>
+          <div id="overBestKills" class="record-val">0</div>
+        </div>
+        <div class="record-box">
+          <div class="record-label">紀錄等級</div>
+          <div id="overBestLevel" class="record-val">Lv. 1</div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button id="btnReplay" class="btn btn-primary" type="button">再玩一次</button>
+        <button id="btnOverHome" class="btn btn-secondary" type="button">返回主頁</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // ==================== Utilities ====================
+    const clamp = (v, min, max) => (v < min ? min : v > max ? max : v);
+    const rand = (min, max) => min + Math.random() * (max - min);
+    const randInt = (min, max) => Math.floor(rand(min, max + 1));
+    const distSq = (ax, ay, bx, by) => {
+      const dx = ax - bx;
+      const dy = ay - by;
+      return dx * dx + dy * dy;
+    };
+    const formatTime = (sec) => {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    };
+
+    // Deterministic integer hash for procedural world ground
+    function hash2D(ix, iy, seed = 0) {
+      let h = (ix * 374761393 + iy * 668265263 + seed * 1442695041) | 0;
+      h = Math.imul(h ^ (h >>> 13), 1274126177);
+      h = h ^ (h >>> 16);
+      return (h >>> 0) / 4294967296;
+    }
+
+    // ==================== Persistence ====================
+    const STORAGE_KEY = 'monster_survivor_best_v1';
+    const Storage = {
+      load() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return { bestTime: 0, bestKills: 0, bestLevel: 1 };
+          const d = JSON.parse(raw);
+          return {
+            bestTime: Number(d.bestTime) || 0,
+            bestKills: Number(d.bestKills) || 0,
+            bestLevel: Math.max(1, Number(d.bestLevel) || 1)
+          };
+        } catch (_) {
+          return { bestTime: 0, bestKills: 0, bestLevel: 1 };
+        }
+      },
+      saveRun(time, kills, level) {
+        const prev = this.load();
+        const best = {
+          bestTime: Math.max(prev.bestTime, Math.floor(time)),
+          bestKills: Math.max(prev.bestKills, kills),
+          bestLevel: Math.max(prev.bestLevel, level)
+        };
+        const isNewRecord =
+          Math.floor(time) > prev.bestTime ||
+          kills > prev.bestKills ||
+          level > prev.bestLevel;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(best));
+        } catch (_) {}
+        return { isNewRecord, best };
+      }
+    };
+
+    // ==================== Web Audio Procedural SFX ====================
+    class AudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.lastPlay = {};
+        this.pickupChain = 0;
+        this.lastPickupAt = 0;
+        this.noiseBuffer = null;
+      }
+
+      unlock() {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!this.ctx) {
+            this.ctx = new AC();
+            this.noiseBuffer = this._createNoiseBuffer();
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        } catch (_) {}
+      }
+
+      _createNoiseBuffer() {
+        if (!this.ctx) return null;
+        const sr = this.ctx.sampleRate;
+        const len = Math.floor(sr * 0.45);
+        const buf = this.ctx.createBuffer(1, len, sr);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        return buf;
+      }
+
+      _canPlay(key, minGapMs) {
+        if (this.muted || !this.ctx || this.ctx.state !== 'running') return false;
+        const now = performance.now();
+        if (now - (this.lastPlay[key] || 0) < minGapMs) return false;
+        this.lastPlay[key] = now;
+        return true;
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+
+      play(type) {
+        if (this.muted) return;
+        this.unlock();
+        if (!this.ctx || this.ctx.state !== 'running') return;
+        const t = this.ctx.currentTime;
+
+        switch (type) {
+          case 'shoot': {
+            if (!this._canPlay('shoot', 65)) return;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(660, t);
+            osc.frequency.exponentialRampToValueAtTime(290, t + 0.07);
+            g.gain.setValueAtTime(0.08, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
+            osc.connect(g).connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.08);
+            break;
+          }
+          case 'hit': {
+            if (!this._canPlay('hit', 55)) return;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(190, t);
+            osc.frequency.exponentialRampToValueAtTime(75, t + 0.045);
+            g.gain.setValueAtTime(0.06, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+            osc.connect(g).connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.055);
+            break;
+          }
+          case 'kill': {
+            if (!this._canPlay('kill', 55)) return;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(320, t);
+            osc.frequency.exponentialRampToValueAtTime(540, t + 0.065);
+            g.gain.setValueAtTime(0.07, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+            osc.connect(g).connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.075);
+            break;
+          }
+          case 'pickup': {
+            if (!this._canPlay('pickup', 42)) return;
+            const nowMs = performance.now();
+            if (nowMs - this.lastPickupAt < 350) {
+              this.pickupChain = Math.min(8, this.pickupChain + 1);
+            } else {
+              this.pickupChain = 0;
+            }
+            this.lastPickupAt = nowMs;
+            const base = 720 + this.pickupChain * 55;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(base, t);
+            osc.frequency.exponentialRampToValueAtTime(base * 1.32, t + 0.075);
+            g.gain.setValueAtTime(0.075, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.085);
+            osc.connect(g).connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.09);
+            break;
+          }
+          case 'levelup': {
+            if (!this._canPlay('levelup', 120)) return;
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((freq, i) => {
+              const osc = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              const st = t + i * 0.065;
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(freq, st);
+              g.gain.setValueAtTime(0.11, st);
+              g.gain.exponentialRampToValueAtTime(0.001, st + 0.22);
+              osc.connect(g).connect(this.ctx.destination);
+              osc.start(st);
+              osc.stop(st + 0.24);
+            });
+            break;
+          }
+          case 'hurt': {
+            if (!this._canPlay('hurt', 130)) return;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(165, t);
+            osc.frequency.exponentialRampToValueAtTime(52, t + 0.16);
+            g.gain.setValueAtTime(0.13, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
+            osc.connect(g).connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.18);
+            break;
+          }
+          case 'boss': {
+            if (!this._canPlay('boss', 500)) return;
+            [110, 164.81].forEach((freq) => {
+              const osc = this.ctx.createOscillator();
+              const filter = this.ctx.createBiquadFilter();
+              const g = this.ctx.createGain();
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(freq, t);
+              osc.frequency.linearRampToValueAtTime(freq * 0.88, t + 0.65);
+              filter.type = 'lowpass';
+              filter.frequency.setValueAtTime(220, t);
+              filter.frequency.linearRampToValueAtTime(720, t + 0.22);
+              filter.frequency.linearRampToValueAtTime(180, t + 0.72);
+              g.gain.setValueAtTime(0.001, t);
+              g.gain.linearRampToValueAtTime(0.12, t + 0.08);
+              g.gain.exponentialRampToValueAtTime(0.001, t + 0.75);
+              osc.connect(filter).connect(g).connect(this.ctx.destination);
+              osc.start(t);
+              osc.stop(t + 0.78);
+            });
+            break;
+          }
+          case 'nova': {
+            if (!this._canPlay('nova', 160)) return;
+            if (this.noiseBuffer) {
+              const src = this.ctx.createBufferSource();
+              src.buffer = this.noiseBuffer;
+              const filter = this.ctx.createBiquadFilter();
+              filter.type = 'bandpass';
+              filter.frequency.setValueAtTime(900, t);
+              filter.frequency.exponentialRampToValueAtTime(200, t + 0.28);
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.14, t);
+              g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+              src.connect(filter).connect(g).connect(this.ctx.destination);
+              src.start(t);
+              src.stop(t + 0.31);
+            }
+            break;
+          }
+          case 'lightning': {
+            if (!this._canPlay('lightning', 140)) return;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(1180, t);
+            osc.frequency.exponentialRampToValueAtTime(260, t + 0.09);
+            g.gain.setValueAtTime(0.06, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+            osc.connect(g).connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.11);
+            break;
+          }
+          case 'gameover': {
+            if (!this._canPlay('gameover', 300)) return;
+            const notes = [440, 349.23, 293.66, 220];
+            notes.forEach((freq, i) => {
+              const osc = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              const st = t + i * 0.12;
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(freq, st);
+              g.gain.setValueAtTime(0.11, st);
+              g.gain.exponentialRampToValueAtTime(0.001, st + 0.35);
+              osc.connect(g).connect(this.ctx.destination);
+              osc.start(st);
+              osc.stop(st + 0.38);
+            });
+            break;
+          }
+        }
+      }
+    }
+    const audio = new AudioEngine();
+
+    // ==================== Skill Definitions (12 Stackable + 2 Fallbacks) ====================
+    const SKILLS = [
+      {
+        id: 'bolt',
+        name: '魔法彈強化',
+        cat: '主動武器',
+        maxLevel: 6,
+        color: '#57d8ff',
+        icon: `<svg viewBox="0 0 24 24" fill="none"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="#57d8ff" stroke="#d9f7ff" stroke-width="1.5" stroke-linejoin="round"/></svg>`,
+        desc: (nextLvl) => {
+          if (nextLvl === 2) return '魔法彈齊射 +1 發，傷害提升至 21。';
+          if (nextLvl === 3) return '魔法彈傷害 +6，並獲得穿透 1 個敵人。';
+          if (nextLvl === 4) return '魔法彈齊射增至 3 發，投射物速度加快。';
+          if (nextLvl === 5) return '魔法彈傷害 +8，穿透增至 2 個敵人。';
+          return '魔法彈齊射增至 4 發，傷害大幅提升！';
+        }
+      },
+      {
+        id: 'lightning',
+        name: '連鎖閃電',
+        cat: '主動技能',
+        maxLevel: 5,
+        color: '#a3b8ff',
+        icon: `<svg viewBox="0 0 24 24" fill="none"><path d="M14 2L6 13h5l-2 9 9-12h-5l1-8z" fill="#8fa8ff"/><circle cx="6" cy="18" r="2.2" fill="#ffe875"/><circle cx="19" cy="6" r="2" fill="#ffe875"/></svg>`,
+        desc: (nextLvl) => nextLvl === 1
+          ? '定期降下閃電轟擊最近敵人，並連鎖彈跳 3 個目標。'
+          : `連鎖目標 +1（共 ${nextLvl + 2} 個），傷害提升且冷卻縮短。`
+      },
+      {
+        id: 'blades',
+        name: '旋轉飛劍',
+        cat: '環繞守護',
+        maxLevel: 5,
+        color: '#88f7d2',
+        icon: `<svg viewBox="0 0 24 24" fill="none"><path d="M19 3l-8 8-3-1-2 2 3 3 3 3 2-2-1-3 8-8-2-2z" fill="#7df2c9" stroke="#e3fff5" stroke-width="1.2"/><path d="M5 19l4-4" stroke="#f4c762" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+        desc: (nextLvl) => nextLvl === 1
+          ? '召喚 2 把能量飛劍環繞自身旋轉，斬擊接觸到的怪獸。'
+          : `飛劍數量增至 ${nextLvl + 1} 把，旋轉更快且傷害提升。`
+      },
+      {
+        id: 'nova',
+        name: '火焰新星',
+        cat: '範圍爆發',
+        maxLevel: 5,
+        color: '#ff8247',
+        icon: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 2c2 4 6 6 6 11a6 6 0 11-12 0c0-3 2-6 4-7 0 2 1 3 2 3 0-3 0-5 0-7z" fill="#ff7338"/><circle cx="12" cy="15" r="2.6" fill="#ffd966"/></svg>`,
+        desc: (nextLvl) => nextLvl === 1
+          ? '週期性釋放烈焰衝擊波，擊退並灼傷周圍所有怪獸。'
+          : `新星範圍擴大、爆發傷害提升且冷卻更短。`
+      },
+      {
+        id: 'frost',
+        name: '冰霜光環',
+        cat: '控場光環',
+        maxLevel: 5,
+        color: '#80e5ff',
+        icon: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 2v20M4.2 6.5l15.6 11M19.8 6.5L4.2 17.5" stroke="#8ce8ff" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="12" r="3" fill="#d9f8ff"/></svg>`,
+        desc: (nextLvl) => nextLvl === 1
+          ? '展開寒冰領域，減緩周圍怪獸 22% 移速並持續造成冰霜傷害。'
+          : `冰霜範圍擴大，減速效果提升至 ${15 + nextLvl * 7}% 且傷害增加。`
+      },
+      {
+        id: 'haste',
+        name: '極速詠唱',
+        cat: '被動強化',
+        maxLevel: 5,
+        color: '#ffd166',
+        icon: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="13" r="8" stroke="#ffd166" stroke-width="2"/><path d="M12 13l4-3M9 3h6" stroke="#fff0b8" stroke-width="2" stroke-linecap="round"/></svg>`,
+        desc: () => '所有武器與主動技能的攻擊冷卻速度提升 12%。'
+      },
+      {
+        id: 'crit',
+        name: '暴擊專精',
+        cat: '被動強化',
+        maxLevel: 5,
+        color: '#ff647c',
+        icon: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="#ff647c" stroke-width="2"/><circle cx="12" cy="12" r="3.5" fill="#ff9ead"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="#ff647c" stroke-width="2" stroke-linecap="round"/></svg>`,
+        desc: () => '暴擊率 +10%，暴擊傷害倍率 +15%。'
+      },
+      {
+        id: 'heal',
+        name: '生命甘露',
+        cat: '生存回復',
+        maxLevel: 99,
+        color: '#52f295',
+        icon: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 21s-7-4.5-9-9.2C1.4 8 4.2 4.5 7.8 4.5c2 0 3.4 1.1 4.2 2.3.8-1.2 2.2-2.3 4.2-2.3 3.6 0 6.4 3.5 4.8 7.3C19 16.5 12 21 12 21z" fill="#46eb8c"/></svg>`,
+        desc: () => '立即回復 35% 最大生命，並永久獲得每秒 +0.8 生命回復。'
+      },
+      {
+        id: 'armor',
+        name: '鋼鐵護甲',
+        cat: '防禦生命',
+        maxLevel: 5,
+        color: '#a7b8c9',
+        icon: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 3l8 3.5v5.5c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6.5L12 3z" fill="#7c92a8" stroke="#dce8f5" stroke-width="1.6"/></svg>`,
+        desc: () => '最大生命 +25（並回復 25 HP），受到傷害減少 10%。'
+      },
+      {
+        id: 'speed',
+        name: '疾風步伐',
+        cat: '機動閃避',
+        maxLevel: 5,
+        color: '#6df5c7',
+        icon: `<svg viewBox="0 0 24 24" fill="none"><path d="M3 9h12a3 3 0 10-3-3M3 14h15a2.5 2.5 0 11-2.5 2.5M4 18h8" stroke="#6df5c7" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+        desc: () => '移動速度提升 12%，走位閃避更靈活。'
+      },
+      {
+        id: 'magnet',
+        name: '磁力靈場',
+        cat: '拾取輔助',
+        maxLevel: 5,
+        color: '#d48cff',
+        icon: `<svg viewBox="0 0 24 24" fill="none"><path d="M6 5v7a6 6 0 0012 0V5" stroke="#d48cff" stroke-width="3.2" stroke-linecap="round"/><path d="M6 5v3M18 5v3" stroke="#ff7a9e" stroke-width="3.2" stroke-linecap="round"/></svg>`,
+        desc: () => '經驗寶石與回復球磁吸拾取範圍擴大 35%。'
+      },
+      {
+        id: 'wisdom',
+        name: '智慧祝福',
+        cat: '成長加成',
+        maxLevel: 5,
+        color: '#ffe073',
+        icon: `<svg viewBox="0 0 24 24" fill="none"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v16H6.5A2.5 2.5 0 004 21V5.5z" fill="#e8b84b" stroke="#fff1bd" stroke-width="1.4"/><path d="M9 8h7M9 12h5" stroke="#3a2806" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+        desc: () => '所有經驗值獲取提升 18%，加速技能成型。'
+      }
+    ];
+
+    const FALLBACK_SKILLS = [
+      {
+        id: 'overdrive',
+        name: '奧術超載',
+        cat: '終極強化',
+        maxLevel: 99,
+        color: '#ff9df5',
+        icon: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7" fill="#d96bff" stroke="#ffe3ff" stroke-width="1.8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="#ffe3ff" stroke-width="2" stroke-linecap="round"/></svg>`,
+        desc: () => '全技能傷害永久提升 15%。'
+      },
+      {
+        id: 'vitalsurge',
+        name: '活力湧泉',
+        cat: '終極強化',
+        maxLevel: 99,
+        color: '#5effb7',
+        icon: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" fill="#2cc987" stroke="#c8ffe7" stroke-width="1.8"/><path d="M12 8v8M8 12h8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+        desc: () => '最大生命 +20 並立即回復 30 HP。'
+      }
+    ];
+
+    const SKILL_MAP = Object.fromEntries([...SKILLS, ...FALLBACK_SKILLS].map((s) => [s.id, s]));
+
+    // ==================== Enemy Templates (100% Original Monsters) ====================
+    const SPRITE_SCALE = 1.35;
+    const ENEMY_TYPES = {
+      jelly: {
+        name: '啫喱怪',
+        hp: 20,
+        speed: 58,
+        radius: 18,
+        damage: 8,
+        xp: 4,
+        kbResist: 0.1
+      },
+      bat: {
+        name: '疾風蝠',
+        hp: 15,
+        speed: 122,
+        radius: 16,
+        damage: 9,
+        xp: 5,
+        kbResist: 0.05
+      },
+      shroom: {
+        name: '毒菇怪',
+        hp: 40,
+        speed: 74,
+        radius: 20,
+        damage: 12,
+        xp: 8,
+        kbResist: 0.25
+      },
+      turtle: {
+        name: '石甲龜',
+        hp: 95,
+        speed: 46,
+        radius: 25,
+        damage: 15,
+        xp: 13,
+        kbResist: 0.65
+      },
+      wolf: {
+        name: '影狼',
+        hp: 58,
+        speed: 98,
+        radius: 21,
+        damage: 16,
+        xp: 12,
+        kbResist: 0.3
+      },
+      boss: {
+        name: '熔岩巨獸',
+        hp: 760,
+        speed: 68,
+        radius: 54,
+        damage: 26,
+        xp: 90,
+        kbResist: 0.94
+      }
+    };
+
+    // ==================== DOM References ====================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const previewCanvas = document.getElementById('heroPreview');
+    const previewCtx = previewCanvas.getContext('2d');
+
+    const el = {
+      hud: document.getElementById('hud'),
+      hpText: document.getElementById('hpText'),
+      hpBarFill: document.getElementById('hpBarFill'),
+      lvlBadge: document.getElementById('lvlBadge'),
+      xpText: document.getElementById('xpText'),
+      xpBarFill: document.getElementById('xpBarFill'),
+      skillBar: document.getElementById('skillBar'),
+      timerText: document.getElementById('timerText'),
+      killText: document.getElementById('killText'),
+      bossHud: document.getElementById('bossHud'),
+      bossName: document.getElementById('bossName'),
+      bossHpText: document.getElementById('bossHpText'),
+      bossHpFill: document.getElementById('bossHpFill'),
+      waveBanner: document.getElementById('waveBanner'),
+      screenStart: document.getElementById('screenStart'),
+      screenLevelUp: document.getElementById('screenLevelUp'),
+      screenPause: document.getElementById('screenPause'),
+      screenGameOver: document.getElementById('screenGameOver'),
+      levelUpSub: document.getElementById('levelUpSub'),
+      levelUpCards: document.getElementById('levelUpCards'),
+      pauseStats: document.getElementById('pauseStats'),
+      newRecordBadge: document.getElementById('newRecordBadge'),
+      bestTimeVal: document.getElementById('bestTimeVal'),
+      bestKillsVal: document.getElementById('bestKillsVal'),
+      bestLevelVal: document.getElementById('bestLevelVal'),
+      overTime: document.getElementById('overTime'),
+      overKills: document.getElementById('overKills'),
+      overLevel: document.getElementById('overLevel'),
+      overBosses: document.getElementById('overBosses'),
+      overBestTime: document.getElementById('overBestTime'),
+      overBestKills: document.getElementById('overBestKills'),
+      overBestLevel: document.getElementById('overBestLevel'),
+      btnStart: document.getElementById('btnStart'),
+      btnStartMute: document.getElementById('btnStartMute'),
+      btnMute: document.getElementById('btnMute'),
+      btnPause: document.getElementById('btnPause'),
+      btnResume: document.getElementById('btnResume'),
+      btnPauseRestart: document.getElementById('btnPauseRestart'),
+      btnPauseMute: document.getElementById('btnPauseMute'),
+      btnPauseHome: document.getElementById('btnPauseHome'),
+      btnReplay: document.getElementById('btnReplay'),
+      btnOverHome: document.getElementById('btnOverHome')
+    };
+
+    // ==================== Viewport & DPR ====================
+    let viewW = window.innerWidth;
+    let viewH = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function handleResize() {
+      viewW = window.innerWidth;
+      viewH = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(viewW * dpr);
+      canvas.height = Math.floor(viewH * dpr);
+      canvas.style.width = `${viewW}px`;
+      canvas.style.height = `${viewH}px`;
+    }
+    window.addEventListener('resize', handleResize);
+    handleResize();
+
+    // ==================== Game State ====================
+    const MAX_ENEMIES = 120;
+    const MAX_PARTICLES = 220;
+    const MAX_DAMAGE_NUMS = 70;
+    const MAX_PROJECTILES = 120;
+    const MAX_GEMS = 220;
+
+    let state = 'start'; // 'start' | 'playing' | 'levelup' | 'paused' | 'gameover'
+    let gameTime = 0;
+    let animClock = 0;
+    let lastWaveMinute = 0;
+    let nextBossTime = 120;
+    let bossTier = 0;
+    let kills = 0;
+    let bossesKilled = 0;
+    let spawnTimer = 0.4;
+    let bannerTimer = 0;
+    let shakeTimer = 0;
+    let shakePower = 0;
+    let damageFlash = 0;
+    let levelUpUnlockAt = 0;
+    let currentChoices = [];
+
+    const player = {
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      radius: 18,
+      hp: 100,
+      maxHp: 100,
+      baseSpeed: 195,
+      xp: 0,
+      xpNeeded: 18,
+      level: 1,
+      facing: 1,
+      walkPhase: 0,
+      hurtTimer: 0,
+      invulnTimer: 0,
+      regenAccum: 0,
+      skills: {},
+      boltCd: 0.25,
+      lightningCd: 1.5,
+      novaCd: 2.8,
+      frostTickCd: 0.45,
+      bladeAngle: 0
+    };
+
+    let enemies = [];
+    let projectiles = [];
+    let gems = [];
+    let particles = [];
+    let damageNums = [];
+    let lightningBolts = [];
+    let novaRings = [];
+    let fireflies = [];
+
+    // Spatial hash grid for O(N) separation & range lookups
+    const CELL_SIZE = 72;
+    const spatialGrid = new Map();
+
+    function cellKey(cx, cy) {
+      return (cx + 32768) * 65536 + (cy + 32768);
+    }
+
+    function rebuildSpatialGrid() {
+      spatialGrid.clear();
+      for (let i = 0; i < enemies.length; i++) {
+        const e = enemies[i];
+        const cx = Math.floor(e.x / CELL_SIZE);
+        const cy = Math.floor(e.y / CELL_SIZE);
+        const key = cellKey(cx, cy);
+        let bucket = spatialGrid.get(key);
+        if (!bucket) {
+          bucket = [];
+          spatialGrid.set(key, bucket);
+        }
+        bucket.push(e);
+      }
+    }
+
+    function queryEnemiesInRadius(x, y, radius) {
+      const result = [];
+      const minCx = Math.floor((x - radius) / CELL_SIZE);
+      const maxCx = Math.floor((x + radius) / CELL_SIZE);
+      const minCy = Math.floor((y - radius) / CELL_SIZE);
+      const maxCy = Math.floor((y + radius) / CELL_SIZE);
+      const rSq = radius * radius;
+      for (let cy = minCy; cy <= maxCy; cy++) {
+        for (let cx = minCx; cx <= maxCx; cx++) {
+          const bucket = spatialGrid.get(cellKey(cx, cy));
+          if (!bucket) continue;
+          for (let i = 0; i < bucket.length; i++) {
+            const e = bucket[i];
+            if (distSq(x, y, e.x, e.y) <= rSq) {
+              result.push(e);
+            }
+          }
+        }
+      }
+      return result;
+    }
+
+    // ==================== Input: Keyboard & Mobile Virtual Joystick ====================
+    const keysHeld = new Set();
+    const joystick = {
+      active: false,
+      touchId: null,
+      originX: 0,
+      originY: 0,
+      currX: 0,
+      currY: 0,
+      dx: 0,
+      dy: 0,
+      maxRadius: 54
+    };
+
+    function resetInputs() {
+      keysHeld.clear();
+      joystick.active = false;
+      joystick.touchId = null;
+      joystick.dx = 0;
+      joystick.dy = 0;
+    }
+
+    window.addEventListener('blur', resetInputs);
+
+    window.addEventListener('keydown', (e) => {
+      audio.unlock();
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+      keysHeld.add(e.code);
+
+      if (e.code === 'KeyM') {
+        toggleMuteAll();
+      } else if (e.code === 'KeyP' || e.code === 'Escape') {
+        if (state === 'playing') pauseGame();
+        else if (state === 'paused') resumeGame();
+      } else if (state === 'levelup' && performance.now() >= levelUpUnlockAt) {
+        if (e.code === 'Digit1' && currentChoices[0]) chooseSkill(currentChoices[0].id);
+        else if (e.code === 'Digit2' && currentChoices[1]) chooseSkill(currentChoices[1].id);
+        else if (e.code === 'Digit3' && currentChoices[2]) chooseSkill(currentChoices[2].id);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      keysHeld.delete(e.code);
+    });
+
+    // Mobile Touch Joystick on canvas only (keeps UI buttons responsive)
+    canvas.addEventListener('touchstart', (e) => {
+      audio.unlock();
+      if (state !== 'playing') return;
+      e.preventDefault();
+      if (joystick.active) return;
+
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        // Prefer left 65% of screen, or allow anywhere on canvas
+        if (t.clientX <= viewW * 0.72 || e.changedTouches.length === 1) {
+          joystick.active = true;
+          joystick.touchId = t.identifier;
+          joystick.originX = t.clientX;
+          joystick.originY = t.clientY;
+          joystick.currX = t.clientX;
+          joystick.currY = t.clientY;
+          joystick.dx = 0;
+          joystick.dy = 0;
+          break;
+        }
+      }
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', (e) => {
+      if (state !== 'playing') return;
+      e.preventDefault();
+      if (!joystick.active) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === joystick.touchId) {
+          const rx = t.clientX - joystick.originX;
+          const ry = t.clientY - joystick.originY;
+          const dist = Math.hypot(rx, ry);
+          const clamped = Math.min(dist, joystick.maxRadius);
+          if (dist > 6) {
+            const nx = rx / dist;
+            const ny = ry / dist;
+            const strength = clamped / joystick.maxRadius;
+            joystick.dx = nx * strength;
+            joystick.dy = ny * strength;
+            joystick.currX = joystick.originX + nx * clamped;
+            joystick.currY = joystick.originY + ny * clamped;
+          } else {
+            joystick.dx = 0;
+            joystick.dy = 0;
+            joystick.currX = joystick.originX;
+            joystick.currY = joystick.originY;
+          }
+          break;
+        }
+      }
+    }, { passive: false });
+
+    function endTouchJoystick(e) {
+      if (!joystick.active) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === joystick.touchId) {
+          joystick.active = false;
+          joystick.touchId = null;
+          joystick.dx = 0;
+          joystick.dy = 0;
+          break;
+        }
+      }
+    }
+    canvas.addEventListener('touchend', endTouchJoystick, { passive: true });
+    canvas.addEventListener('touchcancel', endTouchJoystick, { passive: true });
+
+    // Mouse drag fallback on desktop for testing virtual joystick if desired
+    let mouseJoyDown = false;
+    canvas.addEventListener('mousedown', (e) => {
+      audio.unlock();
+      if (state !== 'playing' || e.button !== 0) return;
+      mouseJoyDown = true;
+      joystick.active = true;
+      joystick.originX = e.clientX;
+      joystick.originY = e.clientY;
+      joystick.currX = e.clientX;
+      joystick.currY = e.clientY;
+      joystick.dx = 0;
+      joystick.dy = 0;
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!mouseJoyDown || state !== 'playing') return;
+      const rx = e.clientX - joystick.originX;
+      const ry = e.clientY - joystick.originY;
+      const dist = Math.hypot(rx, ry);
+      const clamped = Math.min(dist, joystick.maxRadius);
+      if (dist > 6) {
+        const nx = rx / dist;
+        const ny = ry / dist;
+        const strength = clamped / joystick.maxRadius;
+        joystick.dx = nx * strength;
+        joystick.dy = ny * strength;
+        joystick.currX = joystick.originX + nx * clamped;
+        joystick.currY = joystick.originY + ny * clamped;
+      } else {
+        joystick.dx = 0;
+        joystick.dy = 0;
+        joystick.currX = joystick.originX;
+        joystick.currY = joystick.originY;
+      }
+    });
+    window.addEventListener('mouseup', () => {
+      if (mouseJoyDown) {
+        mouseJoyDown = false;
+        joystick.active = false;
+        joystick.dx = 0;
+        joystick.dy = 0;
+      }
+    });
+
+    function getMoveInput() {
+      let ix = 0;
+      let iy = 0;
+      if (keysHeld.has('KeyW') || keysHeld.has('ArrowUp')) iy -= 1;
+      if (keysHeld.has('KeyS') || keysHeld.has('ArrowDown')) iy += 1;
+      if (keysHeld.has('KeyA') || keysHeld.has('ArrowLeft')) ix -= 1;
+      if (keysHeld.has('KeyD') || keysHeld.has('ArrowRight')) ix += 1;
+
+      if (ix !== 0 || iy !== 0) {
+        const len = Math.hypot(ix, iy);
+        return { x: ix / len, y: iy / len };
+      }
+      if (joystick.active && (joystick.dx !== 0 || joystick.dy !== 0)) {
+        return { x: joystick.dx, y: joystick.dy };
+      }
+      return { x: 0, y: 0 };
+    }
+
+    // ==================== Derived Player Stats ====================
+    function skillLvl(id) {
+      return player.skills[id] || 0;
+    }
+
+    function getStats() {
+      const haste = skillLvl('haste');
+      const crit = skillLvl('crit');
+      const armor = skillLvl('armor');
+      const speed = skillLvl('speed');
+      const magnet = skillLvl('magnet');
+      const wisdom = skillLvl('wisdom');
+      const overdrive = skillLvl('overdrive');
+
+      return {
+        cdMult: Math.pow(0.88, haste),
+        dmgMult: 1 + overdrive * 0.15,
+        critChance: 0.08 + crit * 0.1,
+        critMult: 1.8 + crit * 0.15,
+        damageReduction: Math.min(0.55, armor * 0.1),
+        moveSpeed: player.baseSpeed * (1 + speed * 0.12),
+        pickupRadius: 92 * (1 + magnet * 0.35),
+        xpMult: 1 + wisdom * 0.18,
+        regenPerSec: skillLvl('heal') * 0.8
+      };
+    }
+
+    // ==================== VFX Helpers ====================
+    function addParticles(x, y, color, count, speedMin = 40, speedMax = 170, sizeMin = 2.5, sizeMax = 5.5, life = 0.45) {
+      for (let i = 0; i < count; i++) {
+        if (particles.length >= MAX_PARTICLES) {
+          particles.shift();
+        }
+        const ang = Math.random() * Math.PI * 2;
+        const spd = rand(speedMin, speedMax);
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          size: rand(sizeMin, sizeMax),
+          color,
+          life: rand(life * 0.65, life),
+          maxLife: life
+        });
+      }
+    }
+
+    function addDamageNum(x, y, amount, isCrit = false, isHeal = false, isPlayerHurt = false) {
+      if (damageNums.length >= MAX_DAMAGE_NUMS) {
+        damageNums.shift();
+      }
+      damageNums.push({
+        x: x + rand(-8, 8),
+        y: y - 12 + rand(-4, 4),
+        vy: isCrit ? -58 : -44,
+        text: isHeal ? `+${amount}` : `${amount}`,
+        isCrit,
+        isHeal,
+        isPlayerHurt,
+        life: isCrit ? 0.8 : 0.62,
+        maxLife: isCrit ? 0.8 : 0.62
+      });
+    }
+
+    function triggerShake(power, duration) {
+      shakePower = Math.max(shakePower, power);
+      shakeTimer = Math.max(shakeTimer, duration);
+    }
+
+    function showBanner(text, isBoss = false) {
+      el.waveBanner.textContent = text;
+      el.waveBanner.classList.toggle('boss-alert', isBoss);
+      el.waveBanner.classList.add('show');
+      bannerTimer = isBoss ? 3.4 : 2.6;
+    }
+
+    // ==================== Spawning & Gems ====================
+    function spawnGem(x, y, xp, type = 'xp') {
+      if (gems.length >= MAX_GEMS && type === 'xp') {
+        // Merge into an existing XP gem so XP is never lost
+        const target = gems[randInt(0, Math.min(25, gems.length - 1))];
+        if (target && target.type === 'xp') {
+          target.xp += xp;
+          target.size = Math.min(11, 5.5 + Math.log2(target.xp + 1) * 1.15);
+          return;
+        }
+      }
+      gems.push({
+        x: x + rand(-8, 8),
+        y: y + rand(-8, 8),
+        xp,
+        type, // 'xp' | 'heal'
+        size: type === 'heal' ? 9 : Math.min(10.5, 5.2 + Math.log2(xp + 1) * 1.1),
+        phase: Math.random() * Math.PI * 2,
+        magnetized: false
+      });
+    }
+
+    function spawnEnemy(typeKey, customX, customY, isMinion = false) {
+      if (typeKey !== 'boss' && enemies.length >= MAX_ENEMIES) return null;
+
+      const tpl = ENEMY_TYPES[typeKey];
+      const minute = gameTime / 60;
+      const hpScale = typeKey === 'boss'
+        ? (1 + (bossTier - 1) * 0.55)
+        : (1 + minute * 0.34 + minute * minute * 0.045) * (isMinion ? 0.72 : 1);
+      const spdScale = typeKey === 'boss'
+        ? Math.min(1.3, 1 + (bossTier - 1) * 0.08)
+        : Math.min(1.45, 1 + minute * 0.065);
+      const dmgScale = typeKey === 'boss'
+        ? (1 + (bossTier - 1) * 0.25)
+        : (1 + minute * 0.18);
+
+      let x = customX;
+      let y = customY;
+      if (x === undefined || y === undefined) {
+        const ang = Math.random() * Math.PI * 2;
+        const margin = 80;
+        const rx = viewW * 0.5 + margin;
+        const ry = viewH * 0.5 + margin;
+        x = player.x + Math.cos(ang) * rx;
+        y = player.y + Math.sin(ang) * ry;
+      }
+
+      const maxHp = Math.round(tpl.hp * hpScale);
+      const enemy = {
+        id: Math.random(),
+        type: typeKey,
+        name: tpl.name,
+        x,
+        y,
+        vx: 0,
+        vy: 0,
+        kbVx: 0,
+        kbVy: 0,
+        radius: tpl.radius,
+        hp: maxHp,
+        maxHp,
+        speed: tpl.speed * spdScale,
+        damage: Math.round(tpl.damage * dmgScale),
+        xp: Math.round(tpl.xp * (1 + minute * 0.15)),
+        kbResist: tpl.kbResist,
+        facing: 1,
+        animPhase: Math.random() * Math.PI * 2,
+        hurtTimer: 0,
+        slowTimer: 0,
+        slowFactor: 0,
+        // Wolf dash & Boss AI states
+        aiState: 'chase',
+        aiTimer: typeKey === 'wolf' ? rand(2.2, 4.0) : typeKey === 'boss' ? 4.2 : 0,
+        dashDirX: 0,
+        dashDirY: 0,
+        bossActionToggle: 0
+      };
+      enemies.push(enemy);
+      return enemy;
+    }
+
+    function pickEnemyTypeForTime(sec) {
+      const r = Math.random();
+      if (sec < 18) return 'jelly';
+      if (sec < 42) return r < 0.7 ? 'jelly' : 'bat';
+      if (sec < 70) {
+        if (r < 0.48) return 'jelly';
+        if (r < 0.78) return 'bat';
+        return 'shroom';
+      }
+      if (sec < 105) {
+        if (r < 0.34) return 'jelly';
+        if (r < 0.60) return 'bat';
+        if (r < 0.84) return 'shroom';
+        return 'turtle';
+      }
+      if (r < 0.24) return 'jelly';
+      if (r < 0.46) return 'bat';
+      if (r < 0.68) return 'shroom';
+      if (r < 0.85) return 'turtle';
+      return 'wolf';
+    }
+
+    // ==================== Combat & Damage ====================
+    function rollDamage(rawDmg, stats) {
+      const isCrit = Math.random() < stats.critChance;
+      const dmg = Math.max(1, Math.round(rawDmg * stats.dmgMult * (isCrit ? stats.critMult : 1)));
+      return { dmg, isCrit };
+    }
+
+    function damageEnemy(enemy, rawDmg, kbX = 0, kbY = 0, kbForce = 0) {
+      if (!enemy || enemy.hp <= 0) return;
+      const stats = getStats();
+      const { dmg, isCrit } = rollDamage(rawDmg, stats);
+      enemy.hp -= dmg;
+      enemy.hurtTimer = 0.12;
+
+      const resist = 1 - enemy.kbResist;
+      if (kbForce > 0 && resist > 0) {
+        enemy.kbVx += kbX * kbForce * resist;
+        enemy.kbVy += kbY * kbForce * resist;
+      }
+
+      addDamageNum(enemy.x, enemy.y - enemy.radius * 0.5, dmg, isCrit);
+      audio.play('hit');
+
+      if (enemy.hp <= 0) {
+        killEnemy(enemy);
+      }
+    }
+
+    function killEnemy(enemy) {
+      kills++;
+      audio.play('kill');
+
+      if (enemy.type === 'boss') {
+        bossesKilled++;
+        triggerShake(12, 0.45);
+        addParticles(enemy.x, enemy.y, '#ff9436', 36, 60, 290, 4, 9, 0.75);
+        addParticles(enemy.x, enemy.y, '#ffe07d', 22, 40, 220, 3, 7, 0.6);
+        for (let i = 0; i < 12; i++) {
+          spawnGem(enemy.x + rand(-28, 28), enemy.y + rand(-28, 28), Math.max(12, Math.round(enemy.xp / 6)), 'xp');
+        }
+        spawnGem(enemy.x, enemy.y, 30, 'heal');
+        showBanner('🔥 熔岩巨獸已被擊敗！獲得大量寶石！', false);
+      } else {
+        const deathColors = {
+          jelly: '#c67aff',
+          bat: '#68b0ff',
+          shroom: '#ff6e9c',
+          turtle: '#b8aa90',
+          wolf: '#9e68ff'
+        };
+        addParticles(enemy.x, enemy.y, deathColors[enemy.type] || '#a7ffcf', 9, 40, 155, 2.5, 5, 0.42);
+        spawnGem(enemy.x, enemy.y, enemy.xp, 'xp');
+        if (Math.random() < 0.025) {
+          spawnGem(enemy.x + rand(-10, 10), enemy.y + rand(-10, 10), 18, 'heal');
+        }
+      }
+    }
+
+    function hurtPlayer(rawDmg) {
+      if (player.invulnTimer > 0 || state !== 'playing') return;
+      const stats = getStats();
+      const dmg = Math.max(1, Math.round(rawDmg * (1 - stats.damageReduction)));
+      player.hp = Math.max(0, player.hp - dmg);
+      player.hurtTimer = 0.24;
+      player.invulnTimer = 0.42;
+      damageFlash = 0.45;
+      triggerShake(6, 0.2);
+      addDamageNum(player.x, player.y - 34, dmg, false, false, true);
+      audio.play('hurt');
+
+      if (player.hp <= 0) {
+        triggerGameOver();
+      }
+    }
+
+    function findNearestEnemy(x, y, maxRange = 900) {
+      let best = null;
+      let bestSq = maxRange * maxRange;
+      for (let i = 0; i < enemies.length; i++) {
+        const e = enemies[i];
+        if (e.hp <= 0) continue;
+        const dSq = distSq(x, y, e.x, e.y);
+        if (dSq < bestSq) {
+          bestSq = dSq;
+          best = e;
+        }
+      }
+      return best;
+    }
+
+    // ==================== Weapons & Skills Update ====================
+    function fireArcaneBolt() {
+      const target = findNearestEnemy(player.x, player.y, 560);
+      if (!target) return false;
+
+      const lvl = skillLvl('bolt') || 1;
+      const count = lvl >= 6 ? 4 : lvl >= 4 ? 3 : lvl >= 2 ? 2 : 1;
+      const pierce = lvl >= 5 ? 2 : lvl >= 3 ? 1 : 0;
+      const dmg = 16 + (lvl - 1) * 5.5;
+      const speed = 430 + lvl * 22;
+      const baseAngle = Math.atan2(target.y - player.y, target.x - player.x);
+      const spread = 0.14;
+
+      for (let i = 0; i < count; i++) {
+        if (projectiles.length >= MAX_PROJECTILES) projectiles.shift();
+        const offset = (i - (count - 1) / 2) * spread;
+        const ang = baseAngle + offset;
+        projectiles.push({
+          x: player.x + Math.cos(ang) * 20,
+          y: player.y + Math.sin(ang) * 20,
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed,
+          radius: 7,
+          dmg,
+          pierce,
+          hitIds: new Set(),
+          life: 1.5
+        });
+      }
+      audio.play('shoot');
+      return true;
+    }
+
+    function triggerLightning() {
+      const lvl = skillLvl('lightning');
+      if (lvl <= 0) return false;
+      const first = findNearestEnemy(player.x, player.y, 440);
+      if (!first) return false;
+
+      const chains = 2 + lvl;
+      const dmg = 22 + lvl * 11;
+      const hitSet = new Set();
+      const points = [{ x: player.x, y: player.y - 12 }];
+
+      let curr = first;
+      for (let c = 0; c < chains && curr; c++) {
+        hitSet.add(curr.id);
+        points.push({ x: curr.x, y: curr.y });
+        addParticles(curr.x, curr.y, '#9ee6ff', 6, 40, 140, 2, 4.5, 0.3);
+        damageEnemy(curr, dmg * Math.pow(0.88, c), 0, 0, 0);
+
+        // Find next nearest unhit enemy within 210px
+        let next = null;
+        let nextSq = 210 * 210;
+        const nearby = queryEnemiesInRadius(curr.x, curr.y, 210);
+        for (let i = 0; i < nearby.length; i++) {
+          const cand = nearby[i];
+          if (cand.hp <= 0 || hitSet.has(cand.id)) continue;
+          const d = distSq(curr.x, curr.y, cand.x, cand.y);
+          if (d < nextSq) {
+            nextSq = d;
+            next = cand;
+          }
+        }
+        curr = next;
+      }
+
+      lightningBolts.push({ points, life: 0.22, maxLife: 0.22 });
+      audio.play('lightning');
+      return true;
+    }
+
+    function triggerFlameNova() {
+      const lvl = skillLvl('nova');
+      if (lvl <= 0) return false;
+      const radius = 125 + lvl * 24;
+      const dmg = 26 + lvl * 12;
+      const nearby = queryEnemiesInRadius(player.x, player.y, radius + 25);
+
+      for (let i = 0; i < nearby.length; i++) {
+        const e = nearby[i];
+        if (e.hp <= 0) continue;
+        const dx = e.x - player.x;
+        const dy = e.y - player.y;
+        const d = Math.hypot(dx, dy) || 1;
+        if (d <= radius + e.radius) {
+          damageEnemy(e, dmg, dx / d, dy / d, 210);
+        }
+      }
+
+      novaRings.push({ x: player.x, y: player.y, maxRadius: radius, life: 0.38, maxLife: 0.38 });
+      addParticles(player.x, player.y, '#ff8e3c', 18, 80, 240, 3, 6.5, 0.45);
+      audio.play('nova');
+      return true;
+    }
+
+    function updateOrbitingBlades(dt) {
+      const lvl = skillLvl('blades');
+      if (lvl <= 0) return;
+
+      const count = lvl + 1;
+      const orbitR = 74 + lvl * 7;
+      const rotSpeed = 2.8 + lvl * 0.38;
+      player.bladeAngle += rotSpeed * dt;
+
+      const bladeDmg = 13 + lvl * 5;
+      const candidates = queryEnemiesInRadius(player.x, player.y, orbitR + 48);
+
+      for (let b = 0; b < count; b++) {
+        const ang = player.bladeAngle + (b * Math.PI * 2) / count;
+        const bx = player.x + Math.cos(ang) * orbitR;
+        const by = player.y + Math.sin(ang) * orbitR;
+
+        for (let i = 0; i < candidates.length; i++) {
+          const e = candidates[i];
+          if (e.hp <= 0) continue;
+          if (e.bladeHitAt && gameTime - e.bladeHitAt < 0.28) continue;
+          const hitR = e.radius + 14;
+          if (distSq(bx, by, e.x, e.y) <= hitR * hitR) {
+            e.bladeHitAt = gameTime;
+            const d = Math.hypot(e.x - player.x, e.y - player.y) || 1;
+            damageEnemy(e, bladeDmg, (e.x - player.x) / d, (e.y - player.y) / d, 110);
+            addParticles(bx, by, '#9effde', 4, 30, 100, 2, 4, 0.24);
+          }
+        }
+      }
+    }
+
+    function updateFrostAura(dt) {
+      const lvl = skillLvl('frost');
+      if (lvl <= 0) return;
+      const radius = 105 + lvl * 18;
+      const slow = 0.15 + lvl * 0.07; // 22% to 50%
+      const nearby = queryEnemiesInRadius(player.x, player.y, radius + 24);
+
+      for (let i = 0; i < nearby.length; i++) {
+        const e = nearby[i];
+        if (e.hp <= 0) continue;
+        if (distSq(player.x, player.y, e.x, e.y) <= (radius + e.radius) ** 2) {
+          e.slowTimer = 0.35;
+          e.slowFactor = Math.max(e.slowFactor, slow);
+        }
+      }
+
+      player.frostTickCd -= dt;
+      if (player.frostTickCd <= 0) {
+        player.frostTickCd = 0.55;
+        const tickDmg = 5 + lvl * 3.5;
+        for (let i = 0; i < nearby.length; i++) {
+          const e = nearby[i];
+          if (e.hp <= 0) continue;
+          if (distSq(player.x, player.y, e.x, e.y) <= (radius + e.radius) ** 2) {
+            damageEnemy(e, tickDmg, 0, 0, 0);
+          }
+        }
+      }
+    }
+
+    // ==================== Level Up & Skill Selection ====================
+    function gainXp(amount) {
+      if (state !== 'playing') return;
+      const stats = getStats();
+      player.xp += amount * stats.xpMult;
+      if (player.xp >= player.xpNeeded) {
+        player.xp -= player.xpNeeded;
+        player.level++;
+        player.xpNeeded = Math.round(16 + player.level * 11 + Math.pow(player.level, 1.35) * 2.6);
+        openLevelUp();
+      }
+    }
+
+    function getSkillChoices() {
+      const available = SKILLS.filter((s) => skillLvl(s.id) < s.maxLevel);
+      const picked = [];
+      const pool = [...available];
+      while (picked.length < 3 && pool.length > 0) {
+        const idx = randInt(0, pool.length - 1);
+        picked.push(pool.splice(idx, 1)[0]);
+      }
+      if (picked.length < 3) {
+        for (const fb of FALLBACK_SKILLS) {
+          if (picked.length < 3) picked.push(fb);
+        }
+      }
+      return picked;
+    }
+
+    function openLevelUp() {
+      state = 'levelup';
+      resetInputs();
+      audio.play('levelup');
+      addParticles(player.x, player.y, '#ffe885', 24, 60, 220, 3, 6.5, 0.65);
+
+      currentChoices = getSkillChoices();
+      el.levelUpSub.textContent = `已達 Lv. ${player.level} — 點選一張卡牌強化你的戰力`;
+      el.levelUpCards.innerHTML = '';
+
+      currentChoices.forEach((skill, idx) => {
+        const curLvl = skillLvl(skill.id);
+        const nextLvl = curLvl + 1;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'skill-card';
+        const lvlBadge = curLvl === 0
+          ? `<span class="badge-lvl badge-new">NEW</span>`
+          : `<span class="badge-lvl">Lv.${curLvl} → Lv.${nextLvl}</span>`;
+
+        btn.innerHTML = `
+          <span class="card-keyhint">[${idx + 1}]</span>
+          <div class="card-top">
+            <div class="card-icon" style="border-color: ${skill.color}55">${skill.icon}</div>
+            <div class="card-meta">
+              <div class="card-name">${skill.name}</div>
+              <div class="card-badges">
+                ${lvlBadge}
+                <span class="badge-cat">${skill.cat}</span>
+              </div>
+            </div>
+          </div>
+          <div class="card-desc">${skill.desc(nextLvl)}</div>
+        `;
+        btn.addEventListener('click', () => {
+          if (performance.now() < levelUpUnlockAt) return;
+          chooseSkill(skill.id);
+        });
+        el.levelUpCards.appendChild(btn);
+      });
+
+      levelUpUnlockAt = performance.now() + 260;
+      el.screenLevelUp.classList.remove('hidden');
+      syncHUD();
+    }
+
+    function chooseSkill(id) {
+      audio.unlock();
+      player.skills[id] = (player.skills[id] || 0) + 1;
+
+      if (id === 'heal') {
+        const healAmt = Math.round(player.maxHp * 0.35);
+        player.hp = Math.min(player.maxHp, player.hp + healAmt);
+        addDamageNum(player.x, player.y - 34, healAmt, false, true);
+      } else if (id === 'armor') {
+        player.maxHp += 25;
+        player.hp = Math.min(player.maxHp, player.hp + 25);
+        addDamageNum(player.x, player.y - 34, 25, false, true);
+      } else if (id === 'vitalsurge') {
+        player.maxHp += 20;
+        player.hp = Math.min(player.maxHp, player.hp + 30);
+        addDamageNum(player.x, player.y - 34, 30, false, true);
+      } else if (id === 'lightning' && player.skills[id] === 1) {
+        player.lightningCd = 0.25;
+      } else if (id === 'nova' && player.skills[id] === 1) {
+        player.novaCd = 0.35;
+      }
+
+      el.screenLevelUp.classList.add('hidden');
+      // Handle chained level-up if overflow XP remained
+      if (player.xp >= player.xpNeeded) {
+        player.xp -= player.xpNeeded;
+        player.level++;
+        player.xpNeeded = Math.round(16 + player.level * 11 + Math.pow(player.level, 1.35) * 2.6);
+        openLevelUp();
+        return;
+      }
+      state = 'playing';
+      syncSkillChips();
+      syncHUD();
+    }
+
+    // ==================== Update Loop ====================
+    function update(dt) {
+      animClock += dt;
+      if (state !== 'playing') return;
+
+      gameTime += dt;
+      const stats = getStats();
+
+      // Banner & feedback timers
+      if (bannerTimer > 0) {
+        bannerTimer -= dt;
+        if (bannerTimer <= 0) el.waveBanner.classList.remove('show');
+      }
+      if (shakeTimer > 0) {
+        shakeTimer -= dt;
+        if (shakeTimer <= 0) shakePower = 0;
+      }
+      if (damageFlash > 0) damageFlash = Math.max(0, damageFlash - dt * 1.4);
+
+      // Wave minute alert (every 60s)
+      const currentMinute = Math.floor(gameTime / 60);
+      if (currentMinute > lastWaveMinute) {
+        lastWaveMinute = currentMinute;
+        if (currentMinute % 2 !== 0) {
+          showBanner(`⚡ 第 ${currentMinute + 1} 波來襲！怪獸變得更強大了！`, false);
+        }
+      }
+
+      // Boss spawn every 2 minutes (120s, 240s, 360s...)
+      if (gameTime >= nextBossTime) {
+        nextBossTime += 120;
+        spawnBossEncounter();
+      }
+
+      // Player movement
+      const move = getMoveInput();
+      player.vx = move.x * stats.moveSpeed;
+      player.vy = move.y * stats.moveSpeed;
+      player.x += player.vx * dt;
+      player.y += player.vy * dt;
+
+      if (Math.abs(move.x) > 0.08) {
+        player.facing = move.x >= 0 ? 1 : -1;
+      }
+      const movingMag = Math.hypot(move.x, move.y);
+      if (movingMag > 0.05) {
+        player.walkPhase += dt * (9.5 + movingMag * 3);
+      } else {
+        player.walkPhase += dt * 2.2;
+      }
+
+      if (player.hurtTimer > 0) player.hurtTimer = Math.max(0, player.hurtTimer - dt);
+      if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+
+      // Passive HP regen
+      if (stats.regenPerSec > 0 && player.hp < player.maxHp) {
+        player.regenAccum += stats.regenPerSec * dt;
+        if (player.regenAccum >= 1) {
+          const heal = Math.floor(player.regenAccum);
+          player.regenAccum -= heal;
+          player.hp = Math.min(player.maxHp, player.hp + heal);
+        }
+      }
+
+      // Enemy spawning (easy first 30s, smooth scaling afterwards)
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        const minute = gameTime / 60;
+        const baseInterval = gameTime < 30
+          ? 1.05 - (gameTime / 30) * 0.22
+          : Math.max(0.24, 0.82 - minute * 0.14);
+        spawnTimer = baseInterval;
+
+        const batch = gameTime < 25 ? 1 : gameTime < 75 ? (Math.random() < 0.35 ? 2 : 1) : (Math.random() < 0.55 ? 2 : 1);
+        for (let b = 0; b < batch; b++) {
+          spawnEnemy(pickEnemyTypeForTime(gameTime));
+        }
+      }
+
+      // Rebuild spatial grid for enemy separation & combat queries
+      rebuildSpatialGrid();
+
+      // Weapons
+      player.boltCd -= dt;
+      if (player.boltCd <= 0) {
+        if (fireArcaneBolt()) {
+          player.boltCd = 0.66 * stats.cdMult;
+        } else {
+          player.boltCd = 0.14;
+        }
+      }
+
+      if (skillLvl('lightning') > 0) {
+        player.lightningCd -= dt;
+        if (player.lightningCd <= 0) {
+          const cd = Math.max(0.85, (2.7 - skillLvl('lightning') * 0.28) * stats.cdMult);
+          if (triggerLightning()) player.lightningCd = cd;
+          else player.lightningCd = 0.2;
+        }
+      }
+
+      if (skillLvl('nova') > 0) {
+        player.novaCd -= dt;
+        if (player.novaCd <= 0) {
+          const cd = Math.max(1.5, (4.3 - skillLvl('nova') * 0.38) * stats.cdMult);
+          triggerFlameNova();
+          player.novaCd = cd;
+        }
+      }
+
+      updateOrbitingBlades(dt);
+      updateFrostAura(dt);
+
+      // Update Projectiles
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) {
+          projectiles.splice(i, 1);
+          continue;
+        }
+
+        const nearby = queryEnemiesInRadius(p.x, p.y, p.radius + 60);
+        let removed = false;
+        for (let j = 0; j < nearby.length; j++) {
+          const e = nearby[j];
+          if (e.hp <= 0 || p.hitIds.has(e.id)) continue;
+          const hitR = p.radius + e.radius;
+          if (distSq(p.x, p.y, e.x, e.y) <= hitR * hitR) {
+            p.hitIds.add(e.id);
+            const vLen = Math.hypot(p.vx, p.vy) || 1;
+            damageEnemy(e, p.dmg, p.vx / vLen, p.vy / vLen, 130);
+            addParticles(p.x, p.y, '#7ae8ff', 4, 30, 110, 2, 4, 0.22);
+            if (p.pierce > 0) {
+              p.pierce--;
+            } else {
+              projectiles.splice(i, 1);
+              removed = true;
+              break;
+            }
+          }
+        }
+        if (removed) continue;
+      }
+
+      // Update Enemies & Boss AI + Soft Separation
+      const maxDistLimit = Math.max(viewW, viewH) * 0.85 + 380;
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        if (e.hp <= 0) {
+          enemies.splice(i, 1);
+          continue;
+        }
+
+        if (e.hurtTimer > 0) e.hurtTimer = Math.max(0, e.hurtTimer - dt);
+        if (e.slowTimer > 0) {
+          e.slowTimer = Math.max(0, e.slowTimer - dt);
+          if (e.slowTimer === 0) e.slowFactor = 0;
+        }
+
+        const dx = player.x - e.x;
+        const dy = player.y - e.y;
+        const dist = Math.hypot(dx, dy) || 1;
+
+        // Relocate normal enemies that drifted too far so 120-enemy cap stays near action
+        if (e.type !== 'boss' && dist > maxDistLimit) {
+          const ang = Math.random() * Math.PI * 2;
+          e.x = player.x + Math.cos(ang) * (viewW * 0.55 + 90);
+          e.y = player.y + Math.sin(ang) * (viewH * 0.55 + 90);
+          continue;
+        }
+
+        const nx = dx / dist;
+        const ny = dy / dist;
+        const slowMult = 1 - (e.slowFactor || 0);
+        e.animPhase += dt * (e.type === 'bat' ? 16 : e.type === 'wolf' ? 11 : 6.5) * slowMult;
+
+        let moveVx = nx * e.speed * slowMult;
+        let moveVy = ny * e.speed * slowMult;
+
+        // Wolf dash AI
+        if (e.type === 'wolf') {
+          if (e.aiState === 'chase') {
+            e.aiTimer -= dt;
+            if (e.aiTimer <= 0 && dist < 310 && dist > 75) {
+              e.aiState = 'windup';
+              e.aiTimer = 0.45;
+              e.dashDirX = nx;
+              e.dashDirY = ny;
+            }
+          } else if (e.aiState === 'windup') {
+            e.aiTimer -= dt;
+            moveVx *= 0.15;
+            moveVy *= 0.15;
+            if (e.aiTimer <= 0) {
+              e.aiState = 'dash';
+              e.aiTimer = 0.34;
+            }
+          } else if (e.aiState === 'dash') {
+            e.aiTimer -= dt;
+            moveVx = e.dashDirX * e.speed * 3.1 * slowMult;
+            moveVy = e.dashDirY * e.speed * 3.1 * slowMult;
+            if (e.aiTimer <= 0) {
+              e.aiState = 'chase';
+              e.aiTimer = rand(3.0, 4.6);
+            }
+          }
+        }
+
+        // Boss AI (Charge + Summon Minions)
+        if (e.type === 'boss') {
+          if (e.aiState === 'chase') {
+            e.aiTimer -= dt;
+            if (e.aiTimer <= 0) {
+              e.bossActionToggle = (e.bossActionToggle + 1) % 2;
+              if (e.bossActionToggle === 1) {
+                e.aiState = 'chargeWindup';
+                e.aiTimer = 0.85;
+                e.dashDirX = nx;
+                e.dashDirY = ny;
+              } else {
+                e.aiState = 'summon';
+                e.aiTimer = 0.9;
+              }
+            }
+          } else if (e.aiState === 'chargeWindup') {
+            e.aiTimer -= dt;
+            moveVx = 0;
+            moveVy = 0;
+            if (e.aiTimer <= 0) {
+              e.aiState = 'charge';
+              e.aiTimer = 0.58;
+              triggerShake(4, 0.2);
+            }
+          } else if (e.aiState === 'charge') {
+            e.aiTimer -= dt;
+            moveVx = e.dashDirX * e.speed * 4.4;
+            moveVy = e.dashDirY * e.speed * 4.4;
+            if (Math.random() < 0.55) {
+              addParticles(e.x, e.y + 12, '#ff6a26', 1, 15, 60, 4, 8, 0.35);
+            }
+            if (e.aiTimer <= 0) {
+              e.aiState = 'chase';
+              e.aiTimer = 3.8;
+            }
+          } else if (e.aiState === 'summon') {
+            e.aiTimer -= dt;
+            moveVx *= 0.25;
+            moveVy *= 0.25;
+            if (e.aiTimer <= 0) {
+              const minionPool = ['jelly', 'bat', 'shroom'];
+              const summonCount = Math.min(5, Math.max(0, MAX_ENEMIES - enemies.length));
+              for (let m = 0; m < summonCount; m++) {
+                const ang = (m / Math.max(1, summonCount)) * Math.PI * 2 + Math.random() * 0.4;
+                const mx = e.x + Math.cos(ang) * 85;
+                const my = e.y + Math.sin(ang) * 85;
+                spawnEnemy(minionPool[m % minionPool.length], mx, my, true);
+                addParticles(mx, my, '#ff9040', 8, 40, 140, 3, 5.5, 0.38);
+              }
+              e.aiState = 'chase';
+              e.aiTimer = 4.6;
+            }
+          }
+        }
+
+        // Soft separation from neighbors via spatial grid
+        let sepX = 0;
+        let sepY = 0;
+        const cx = Math.floor(e.x / CELL_SIZE);
+        const cy = Math.floor(e.y / CELL_SIZE);
+        for (let oy = -1; oy <= 1; oy++) {
+          for (let ox = -1; ox <= 1; ox++) {
+            const bucket = spatialGrid.get(cellKey(cx + ox, cy + oy));
+            if (!bucket) continue;
+            for (let k = 0; k < bucket.length; k++) {
+              const other = bucket[k];
+              if (other === e || other.hp <= 0) continue;
+              const sdx = e.x - other.x;
+              const sdy = e.y - other.y;
+              const minD = e.radius + other.radius + 4;
+              const d2 = sdx * sdx + sdy * sdy;
+              if (d2 > 0.01 && d2 < minD * minD) {
+                const d = Math.sqrt(d2);
+                const push = (minD - d) / minD;
+                sepX += (sdx / d) * push * 130;
+                sepY += (sdy / d) * push * 130;
+              }
+            }
+          }
+        }
+
+        e.x += (moveVx + sepX + e.kbVx) * dt;
+        e.y += (moveVy + sepY + e.kbVy) * dt;
+        e.kbVx *= Math.pow(0.02, dt);
+        e.kbVy *= Math.pow(0.02, dt);
+        if (Math.abs(moveVx) > 2) e.facing = moveVx >= 0 ? 1 : -1;
+
+        // Player collision
+        const hitDist = (player.radius + e.radius) * 0.82;
+        if (distSq(player.x, player.y, e.x, e.y) <= hitDist * hitDist) {
+          hurtPlayer(e.damage);
+          if (state !== 'playing') return;
+        }
+      }
+
+      // Update Gems & Magnet Pickup
+      for (let i = gems.length - 1; i >= 0; i--) {
+        const g = gems[i];
+        g.phase += dt * 4;
+        const dx = player.x - g.x;
+        const dy = player.y - g.y;
+        const dSq = dx * dx + dy * dy;
+        if (dSq <= stats.pickupRadius * stats.pickupRadius) {
+          g.magnetized = true;
+        }
+        if (g.magnetized) {
+          const d = Math.sqrt(dSq) || 1;
+          const pullSpd = 460;
+          g.x += (dx / d) * pullSpd * dt;
+          g.y += (dy / d) * pullSpd * dt;
+        }
+        if (dSq <= (player.radius + 14) * (player.radius + 14)) {
+          if (g.type === 'heal') {
+            const healAmt = Math.min(player.maxHp - player.hp, Math.max(15, Math.round(player.maxHp * 0.2)));
+            player.hp += healAmt;
+            if (healAmt > 0) addDamageNum(player.x, player.y - 34, healAmt, false, true);
+            addParticles(player.x, player.y, '#64ffaa', 10, 40, 140, 2.5, 5, 0.35);
+          } else {
+            gainXp(g.xp);
+            addParticles(g.x, g.y, '#7ce8ff', 4, 25, 95, 2, 3.8, 0.25);
+          }
+          audio.play('pickup');
+          gems.splice(i, 1);
+        }
+      }
+
+      // Update Particles, Damage Numbers, Lightning, Nova Rings
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vx *= Math.pow(0.08, dt);
+        pt.vy *= Math.pow(0.08, dt);
+        pt.life -= dt;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+
+      for (let i = damageNums.length - 1; i >= 0; i--) {
+        const dn = damageNums[i];
+        dn.y += dn.vy * dt;
+        dn.vy *= Math.pow(0.25, dt);
+        dn.life -= dt;
+        if (dn.life <= 0) damageNums.splice(i, 1);
+      }
+
+      for (let i = lightningBolts.length - 1; i >= 0; i--) {
+        lightningBolts[i].life -= dt;
+        if (lightningBolts[i].life <= 0) lightningBolts.splice(i, 1);
+      }
+
+      for (let i = novaRings.length - 1; i >= 0; i--) {
+        novaRings[i].life -= dt;
+        if (novaRings[i].life <= 0) novaRings.splice(i, 1);
+      }
+
+      // Ambient fireflies
+      if (fireflies.length < 24) {
+        fireflies.push({
+          x: player.x + rand(-viewW * 0.65, viewW * 0.65),
+          y: player.y + rand(-viewH * 0.65, viewH * 0.65),
+          vx: rand(-14, 14),
+          vy: rand(-14, 14),
+          phase: Math.random() * Math.PI * 2,
+          size: rand(1.6, 3.2)
+        });
+      }
+      for (let i = 0; i < fireflies.length; i++) {
+        const f = fireflies[i];
+        f.x += f.vx * dt;
+        f.y += f.vy * dt;
+        f.phase += dt * 3;
+        if (Math.abs(f.x - player.x) > viewW * 0.72 || Math.abs(f.y - player.y) > viewH * 0.72) {
+          f.x = player.x + rand(-viewW * 0.6, viewW * 0.6);
+          f.y = player.y + rand(-viewH * 0.6, viewH * 0.6);
+        }
+      }
+
+      syncHUD();
+    }
+
+    // ==================== Procedural Art & Rendering ====================
+    let GROUND_STAMPS = null;
+
+    function createGroundStamp(size, drawFn) {
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const gctx = c.getContext('2d');
+      drawFn(gctx, size);
+      return c;
+    }
+
+    function initGroundSprites() {
+      if (GROUND_STAMPS) return;
+      const mkRadial = (stops) => createGroundStamp(128, (gctx, s) => {
+        const r = s * 0.5;
+        const grad = gctx.createRadialGradient(r, r, 2, r, r, r);
+        for (let i = 0; i < stops.length; i++) {
+          grad.addColorStop(stops[i][0], stops[i][1]);
+        }
+        gctx.fillStyle = grad;
+        gctx.fillRect(0, 0, s, s);
+      });
+
+      GROUND_STAMPS = {
+        lightPool: mkRadial([
+          [0, 'rgba(232, 250, 155, 0.24)'],
+          [0.45, 'rgba(175, 232, 120, 0.10)'],
+          [1, 'rgba(175, 232, 120, 0)']
+        ]),
+        mossBright: mkRadial([
+          [0, 'rgba(84, 162, 92, 0.36)'],
+          [0.55, 'rgba(60, 128, 72, 0.14)'],
+          [1, 'rgba(60, 128, 72, 0)']
+        ]),
+        mossDeep: mkRadial([
+          [0, 'rgba(32, 76, 48, 0.28)'],
+          [0.65, 'rgba(32, 76, 48, 0.10)'],
+          [1, 'rgba(32, 76, 48, 0)']
+        ]),
+        dirtPatch: mkRadial([
+          [0, 'rgba(178, 152, 102, 0.24)'],
+          [0.55, 'rgba(154, 130, 86, 0.08)'],
+          [1, 'rgba(154, 130, 86, 0)']
+        ]),
+        canopyShade: mkRadial([
+          [0, 'rgba(16, 38, 26, 0.18)'],
+          [0.65, 'rgba(16, 38, 26, 0.06)'],
+          [1, 'rgba(16, 38, 26, 0)']
+        ])
+      };
+    }
+
+    function drawProceduralGround(camX, camY) {
+      if (!GROUND_STAMPS) initGroundSprites();
+
+      // Brighter sunlit emerald meadow ground
+      ctx.fillStyle = '#2a4d36';
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      const tileSize = 180;
+      const halfTile = 90;
+      const startTx = Math.floor(camX / tileSize) - 1;
+      const endTx = Math.floor((camX + viewW) / tileSize) + 1;
+      const startTy = Math.floor(camY / tileSize) - 1;
+      const endTy = Math.floor((camY + viewH) / tileSize) + 1;
+
+      const flowerPalette = ['#ffe169', '#8ce2ff', '#e2abff', '#ffa3b8', '#fff9e8'];
+
+      // Pass 1: Checker lawn, winding footpath, moss patches, light pools, stones & flowers
+      for (let ty = startTy; ty <= endTy; ty++) {
+        for (let tx = startTx; tx <= endTx; tx++) {
+          const baseX = tx * tileSize - camX;
+          const baseY = ty * tileSize - camY;
+          const h0 = hash2D(tx, ty, 1);
+
+          // Subtle checkerboard lawn variation + 90px sub-quadrant warm tint
+          if (((tx + ty) & 1) === 0) {
+            ctx.fillStyle = 'rgba(74, 134, 82, 0.16)';
+            ctx.fillRect(baseX, baseY, tileSize, tileSize);
+          }
+          ctx.fillStyle = 'rgba(240, 255, 200, 0.035)';
+          ctx.fillRect(baseX, baseY, halfTile, halfTile);
+          ctx.fillRect(baseX + halfTile, baseY + halfTile, halfTile, halfTile);
+
+          // Subtle meandering meadow footpath & occasional worn flagstones
+          const pathWave = Math.abs(Math.sin(tx * 0.34 + ty * 0.19) + Math.cos(ty * 0.29 - tx * 0.15));
+          if (pathWave < 0.32) {
+            const dx = baseX + (0.2 + hash2D(tx, ty, 14) * 0.6) * tileSize;
+            const dy = baseY + (0.2 + hash2D(tx, ty, 15) * 0.6) * tileSize;
+            const dr = 115 + hash2D(tx, ty, 16) * 55;
+            ctx.drawImage(GROUND_STAMPS.dirtPatch, dx - dr * 0.5, dy - dr * 0.5, dr, dr);
+
+            if (hash2D(tx, ty, 17) > 0.42) {
+              const stepCount = hash2D(tx, ty, 18) > 0.5 ? 2 : 1;
+              for (let s = 0; s < stepCount; s++) {
+                const fx = baseX + hash2D(tx, ty, 50 + s * 3) * (tileSize - 44) + 22;
+                const fy = baseY + hash2D(tx, ty, 51 + s * 3) * (tileSize - 44) + 22;
+                const fw = 12 + hash2D(tx, ty, 52 + s * 3) * 8;
+                const fh = fw * 0.68;
+                const rot = hash2D(tx, ty, 53 + s * 3) * 0.8 - 0.4;
+                ctx.fillStyle = 'rgba(18, 32, 22, 0.22)';
+                ctx.beginPath();
+                ctx.ellipse(fx + 1.5, fy + 2, fw, fh, rot, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#758577';
+                ctx.beginPath();
+                ctx.ellipse(fx, fy, fw, fh, rot, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#98a99a';
+                ctx.beginPath();
+                ctx.ellipse(fx - fw * 0.16, fy - fh * 0.2, fw * 0.65, fh * 0.45, rot, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          }
+
+          // Rich moss patches (pre-baked radial stamps)
+          if (h0 > 0.22) {
+            const mx = baseX + hash2D(tx, ty, 2) * tileSize;
+            const my = baseY + hash2D(tx, ty, 4) * tileSize;
+            const mr = 95 + hash2D(tx, ty, 7) * 80;
+            ctx.drawImage(GROUND_STAMPS.mossBright, mx - mr * 0.5, my - mr * 0.5, mr, mr);
+          }
+          if (hash2D(tx, ty, 3) > 0.52) {
+            const mx2 = baseX + hash2D(tx, ty, 11) * tileSize;
+            const my2 = baseY + hash2D(tx, ty, 12) * tileSize;
+            const mr2 = 95 + hash2D(tx, ty, 13) * 75;
+            ctx.drawImage(GROUND_STAMPS.mossDeep, mx2 - mr2 * 0.5, my2 - mr2 * 0.5, mr2, mr2);
+          }
+
+          // Soft sunlit light pools
+          if (hash2D(tx, ty, 5) > 0.36) {
+            const lx = baseX + hash2D(tx, ty, 6) * tileSize;
+            const ly = baseY + hash2D(tx, ty, 19) * tileSize;
+            const lr = 110 + hash2D(tx, ty, 20) * 90;
+            ctx.drawImage(GROUND_STAMPS.lightPool, lx - lr * 0.5, ly - lr * 0.5, lr, lr);
+          }
+
+          // Gentle dappled canopy shade (sparingly)
+          if (hash2D(tx, ty, 8) > 0.72) {
+            const sx = baseX + hash2D(tx, ty, 21) * tileSize;
+            const sy = baseY + hash2D(tx, ty, 22) * tileSize;
+            const sr = 105 + hash2D(tx, ty, 23) * 55;
+            ctx.drawImage(GROUND_STAMPS.canopyShade, sx - sr * 0.5, sy - sr * 0.5, sr, sr);
+          }
+
+          // Layered mossy stone + companion pebbles (no per-stone gradients)
+          if (hash2D(tx, ty, 9) > 0.38) {
+            const rx = baseX + hash2D(tx, ty, 10) * (tileSize - 32) + 16;
+            const ry = baseY + hash2D(tx, ty, 24) * (tileSize - 32) + 16;
+            const rw = 8.5 + hash2D(tx, ty, 25) * 9.5;
+            const rh = rw * 0.66;
+
+            ctx.fillStyle = 'rgba(10, 22, 14, 0.28)';
+            ctx.beginPath();
+            ctx.ellipse(rx + 2, ry + 3, rw, rh, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#52665b';
+            ctx.beginPath();
+            ctx.ellipse(rx, ry, rw, rh, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#789082';
+            ctx.beginPath();
+            ctx.ellipse(rx - rw * 0.08, ry - rh * 0.22, rw * 0.82, rh * 0.62, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(225, 245, 230, 0.28)';
+            ctx.beginPath();
+            ctx.ellipse(rx - rw * 0.26, ry - rh * 0.34, rw * 0.38, rh * 0.24, -0.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (hash2D(tx, ty, 26) > 0.45) {
+              ctx.fillStyle = '#4f9458';
+              ctx.beginPath();
+              ctx.ellipse(rx + rw * 0.28, ry - rh * 0.36, rw * 0.36, rh * 0.28, 0.3, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            // 1-2 companion pebbles
+            const pebCount = hash2D(tx, ty, 27) > 0.5 ? 2 : 1;
+            for (let p = 0; p < pebCount; p++) {
+              const px = rx + (hash2D(tx, ty, 28 + p * 2) - 0.5) * 28 + (p === 0 ? rw + 4 : -rw - 3);
+              const py = ry + (hash2D(tx, ty, 29 + p * 2) - 0.5) * 14 + 3;
+              const pr = 2.6 + hash2D(tx, ty, 32 + p) * 2.4;
+              ctx.fillStyle = '#607569';
+              ctx.beginPath();
+              ctx.ellipse(px, py, pr, pr * 0.72, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          // Denser wildflower clusters (2 potential clusters per tile)
+          for (let f = 0; f < 2; f++) {
+            if (hash2D(tx, ty, 40 + f * 5) > 0.28) {
+              const cx = baseX + hash2D(tx, ty, 41 + f * 5) * (tileSize - 32) + 16;
+              const cy = baseY + hash2D(tx, ty, 42 + f * 5) * (tileSize - 32) + 16;
+              const blossoms = hash2D(tx, ty, 43 + f * 5) > 0.45 ? 3 : 2;
+              const paletteIdx = Math.floor(hash2D(tx, ty, 44 + f * 5) * flowerPalette.length) % flowerPalette.length;
+              const petalColor = flowerPalette[paletteIdx];
+
+              for (let b = 0; b < blossoms; b++) {
+                const bx = cx + (hash2D(tx, ty, 70 + f * 10 + b * 2) - 0.5) * 20;
+                const by = cy + (hash2D(tx, ty, 71 + f * 10 + b * 2) - 0.5) * 16;
+
+                // Tiny green leaf dots
+                ctx.fillStyle = '#3f8a4e';
+                ctx.beginPath();
+                ctx.arc(bx - 2.6, by + 2.4, 1.8, 0, Math.PI * 2);
+                ctx.arc(bx + 2.6, by + 2.2, 1.7, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = petalColor;
+                for (let p = 0; p < 4; p++) {
+                  const a = (p * Math.PI) / 2 + b * 0.35;
+                  ctx.beginPath();
+                  ctx.arc(bx + Math.cos(a) * 2.5, by + Math.sin(a) * 2.5, 1.9, 0, Math.PI * 2);
+                  ctx.fill();
+                }
+                ctx.fillStyle = '#fff5bd';
+                ctx.beginPath();
+                ctx.arc(bx, by, 1.55, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          }
+        }
+      }
+
+      // Pass 2: Batched denser grass tufts (7 tufts per tile across 3 lush colors = 3 stroke calls)
+      const grassLayers = [
+        { color: '#3d7d4b', count: 2, seedBase: 100 },
+        { color: '#529c5b', count: 3, seedBase: 130 },
+        { color: '#6eb86a', count: 2, seedBase: 160 }
+      ];
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+
+      for (let l = 0; l < grassLayers.length; l++) {
+        const layer = grassLayers[l];
+        ctx.strokeStyle = layer.color;
+        ctx.beginPath();
+        for (let ty = startTy; ty <= endTy; ty++) {
+          for (let tx = startTx; tx <= endTx; tx++) {
+            const baseX = tx * tileSize - camX;
+            const baseY = ty * tileSize - camY;
+            for (let g = 0; g < layer.count; g++) {
+              const s = layer.seedBase + g * 4;
+              const gx = baseX + hash2D(tx, ty, s) * (tileSize - 18) + 9;
+              const gy = baseY + hash2D(tx, ty, s + 1) * (tileSize - 18) + 9;
+              const h = 9 + hash2D(tx, ty, s + 2) * 5;
+              const sway = Math.sin(animClock * 2.3 + gx * 0.025 + gy * 0.02) * 2.4;
+              ctx.moveTo(gx, gy);
+              ctx.quadraticCurveTo(gx - 3.5 + sway * 0.6, gy - h * 0.6, gx - 5.5 + sway, gy - h * 0.88);
+              ctx.moveTo(gx, gy);
+              ctx.quadraticCurveTo(gx + sway * 0.6, gy - h * 0.65, gx + sway, gy - h);
+              ctx.moveTo(gx, gy);
+              ctx.quadraticCurveTo(gx + 3.5 + sway * 0.6, gy - h * 0.58, gx + 5.5 + sway, gy - h * 0.84);
+            }
+          }
+        }
+        ctx.stroke();
+      }
+    }
+
+    function drawHero(targetCtx, x, y, facing, walkPhase, hurtTimer, invulnTimer, clock, showMiniHp = true, spriteScale = SPRITE_SCALE) {
+      if (invulnTimer > 0 && Math.floor(invulnTimer * 24) % 2 === 1 && hurtTimer <= 0) {
+        targetCtx.save();
+        targetCtx.globalAlpha = 0.55;
+      } else {
+        targetCtx.save();
+      }
+
+      const bounce = Math.abs(Math.sin(walkPhase)) * 3.5;
+      const squash = 1 + Math.sin(walkPhase * 2) * 0.055;
+
+      // Ground shadow
+      targetCtx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+      targetCtx.beginPath();
+      targetCtx.ellipse(x, y + 17 * spriteScale, 17 * spriteScale, 7 * spriteScale, 0, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      targetCtx.translate(x, y - bounce * spriteScale);
+      targetCtx.scale(facing * spriteScale, spriteScale);
+
+      // Crimson mini-cape fluttering behind + fold highlight
+      const capeWave = Math.sin(clock * 8 + walkPhase) * 3;
+      targetCtx.fillStyle = '#a8223b';
+      targetCtx.beginPath();
+      targetCtx.moveTo(-6, -2);
+      targetCtx.quadraticCurveTo(-18, 5 + capeWave, -15.5, 14.5 + capeWave * 0.6);
+      targetCtx.lineTo(-4, 11);
+      targetCtx.closePath();
+      targetCtx.fill();
+
+      targetCtx.fillStyle = '#e04863';
+      targetCtx.beginPath();
+      targetCtx.moveTo(-6, 0);
+      targetCtx.quadraticCurveTo(-14, 5 + capeWave * 0.8, -12, 12 + capeWave * 0.5);
+      targetCtx.lineTo(-5.5, 10);
+      targetCtx.closePath();
+      targetCtx.fill();
+
+      // Animated boots + metallic toe highlight
+      const footOffset = Math.sin(walkPhase) * 4.5;
+      targetCtx.fillStyle = '#485664';
+      targetCtx.beginPath();
+      targetCtx.ellipse(-5 - footOffset, 14, 5.4, 3.8, 0, 0, Math.PI * 2);
+      targetCtx.ellipse(6 + footOffset, 14, 5.4, 3.8, 0, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      targetCtx.fillStyle = '#7c8f9e';
+      targetCtx.beginPath();
+      targetCtx.ellipse(-4.2 - footOffset, 13.1, 2.5, 1.3, 0, 0, Math.PI * 2);
+      targetCtx.ellipse(6.8 + footOffset, 13.1, 2.5, 1.3, 0, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      // Slime Knight translucent gradient body
+      targetCtx.save();
+      targetCtx.scale(squash, 2 - squash);
+      const bodyGrad = targetCtx.createRadialGradient(-4, -5, 3, 0, 2, 18);
+      if (hurtTimer > 0) {
+        bodyGrad.addColorStop(0, '#fff0f2');
+        bodyGrad.addColorStop(0.5, '#ff7383');
+        bodyGrad.addColorStop(1, '#c9263c');
+      } else {
+        bodyGrad.addColorStop(0, '#a6ffe0');
+        bodyGrad.addColorStop(0.52, '#2ed198');
+        bodyGrad.addColorStop(1, '#157d5a');
+      }
+      targetCtx.fillStyle = bodyGrad;
+      targetCtx.beginPath();
+      targetCtx.moveTo(-14, 8);
+      targetCtx.quadraticCurveTo(-16, -9, 0, -13);
+      targetCtx.quadraticCurveTo(16, -9, 14, 8);
+      targetCtx.quadraticCurveTo(13, 14, 0, 14);
+      targetCtx.quadraticCurveTo(-13, 14, -14, 8);
+      targetCtx.fill();
+
+      // Crisp dark-emerald outline & soft inner bottom rim glow
+      targetCtx.strokeStyle = hurtTimer > 0 ? 'rgba(130, 18, 36, 0.8)' : 'rgba(10, 34, 24, 0.72)';
+      targetCtx.lineWidth = 1.4;
+      targetCtx.stroke();
+
+      targetCtx.strokeStyle = 'rgba(182, 255, 228, 0.35)';
+      targetCtx.lineWidth = 1.2;
+      targetCtx.beginPath();
+      targetCtx.moveTo(-9, 10.5);
+      targetCtx.quadraticCurveTo(0, 12.6, 9, 10.5);
+      targetCtx.stroke();
+
+      // Glossy slime highlight + secondary dot
+      targetCtx.fillStyle = 'rgba(255, 255, 255, 0.44)';
+      targetCtx.beginPath();
+      targetCtx.ellipse(-5.5, -2.5, 4.2, 2.4, -0.5, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+      targetCtx.beginPath();
+      targetCtx.arc(-9.2, 1.2, 1.4, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.restore();
+
+      // Knight helmet + curved horns/ears
+      const helmGrad = targetCtx.createLinearGradient(0, -21, 0, -6);
+      helmGrad.addColorStop(0, '#eef6fc');
+      helmGrad.addColorStop(0.55, '#b8cadb');
+      helmGrad.addColorStop(1, '#71859c');
+      targetCtx.fillStyle = helmGrad;
+      targetCtx.beginPath();
+      targetCtx.arc(0, -9, 13.5, Math.PI * 1.04, -0.04);
+      targetCtx.lineTo(13, -6);
+      targetCtx.quadraticCurveTo(0, -3, -13, -6);
+      targetCtx.closePath();
+      targetCtx.fill();
+
+      targetCtx.strokeStyle = 'rgba(22, 34, 48, 0.75)';
+      targetCtx.lineWidth = 1.3;
+      targetCtx.stroke();
+
+      // Helmet metallic sheen & center crest ridge
+      targetCtx.fillStyle = 'rgba(255, 255, 255, 0.48)';
+      targetCtx.beginPath();
+      targetCtx.ellipse(-4.5, -15.5, 4.6, 2.2, -0.35, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      targetCtx.lineWidth = 1.5;
+      targetCtx.beginPath();
+      targetCtx.moveTo(0, -22);
+      targetCtx.lineTo(0, -8);
+      targetCtx.stroke();
+
+      // Gold helmet rim + rivets
+      targetCtx.strokeStyle = '#f4c762';
+      targetCtx.lineWidth = 2.2;
+      targetCtx.beginPath();
+      targetCtx.moveTo(-13, -6.5);
+      targetCtx.quadraticCurveTo(0, -3.8, 13, -6.5);
+      targetCtx.stroke();
+
+      targetCtx.fillStyle = '#fff1b8';
+      for (let rv = -8; rv <= 8; rv += 8) {
+        targetCtx.beginPath();
+        targetCtx.arc(rv, -5.4 + (rv === 0 ? 0.6 : 0), 1.05, 0, Math.PI * 2);
+        targetCtx.fill();
+      }
+
+      // Two cute curved horns/ears
+      targetCtx.fillStyle = '#ffe29a';
+      targetCtx.strokeStyle = 'rgba(92, 62, 18, 0.65)';
+      targetCtx.lineWidth = 1;
+      targetCtx.beginPath();
+      targetCtx.moveTo(-10, -14);
+      targetCtx.quadraticCurveTo(-17, -23, -11, -24);
+      targetCtx.quadraticCurveTo(-7, -20, -6, -16);
+      targetCtx.closePath();
+      targetCtx.fill();
+      targetCtx.stroke();
+
+      targetCtx.beginPath();
+      targetCtx.moveTo(10, -14);
+      targetCtx.quadraticCurveTo(17, -23, 11, -24);
+      targetCtx.quadraticCurveTo(7, -20, 6, -16);
+      targetCtx.closePath();
+      targetCtx.fill();
+      targetCtx.stroke();
+
+      // Cute rosy cheeks & determined smile
+      targetCtx.fillStyle = 'rgba(255, 134, 168, 0.45)';
+      targetCtx.beginPath();
+      targetCtx.ellipse(-0.5, 4.4, 2.3, 1.4, 0, 0, Math.PI * 2);
+      targetCtx.ellipse(11.5, 4.4, 2.3, 1.4, 0, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      targetCtx.strokeStyle = '#12382b';
+      targetCtx.lineWidth = 1.25;
+      targetCtx.lineCap = 'round';
+      targetCtx.beginPath();
+      targetCtx.arc(5.6, 3.8, 2.1, 0.2, Math.PI - 0.2);
+      targetCtx.stroke();
+
+      // Expressive eyes
+      targetCtx.fillStyle = '#0c1c16';
+      targetCtx.beginPath();
+      targetCtx.ellipse(2, 1, 2.3, 3.2, 0, 0, Math.PI * 2);
+      targetCtx.ellipse(9, 1, 2.3, 3.2, 0, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      targetCtx.fillStyle = '#ffffff';
+      targetCtx.beginPath();
+      targetCtx.arc(2.7, -0.3, 1.05, 0, Math.PI * 2);
+      targetCtx.arc(9.7, -0.3, 1.05, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      // Floating glowing arcane crystal staff at front side
+      const wandBob = Math.sin(clock * 4.5) * 2.5;
+      targetCtx.strokeStyle = '#996436';
+      targetCtx.lineWidth = 2.7;
+      targetCtx.lineCap = 'round';
+      targetCtx.beginPath();
+      targetCtx.moveTo(14, 8 + wandBob);
+      targetCtx.lineTo(18, -7 + wandBob);
+      targetCtx.stroke();
+
+      const orbY = -10.5 + wandBob;
+      const orbGrad = targetCtx.createRadialGradient(18.5, orbY, 1, 18.5, orbY, 8);
+      orbGrad.addColorStop(0, '#ffffff');
+      orbGrad.addColorStop(0.45, '#57d8ff');
+      orbGrad.addColorStop(1, 'rgba(87, 216, 255, 0)');
+      targetCtx.fillStyle = orbGrad;
+      targetCtx.beginPath();
+      targetCtx.arc(18.5, orbY, 8, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      // Faceted diamond crystal + tiny orbiting sparkle dot
+      targetCtx.fillStyle = '#dffbff';
+      targetCtx.strokeStyle = '#57d8ff';
+      targetCtx.lineWidth = 1;
+      targetCtx.beginPath();
+      targetCtx.moveTo(18.5, orbY - 4.4);
+      targetCtx.lineTo(22.1, orbY);
+      targetCtx.lineTo(18.5, orbY + 4.4);
+      targetCtx.lineTo(14.9, orbY);
+      targetCtx.closePath();
+      targetCtx.fill();
+      targetCtx.stroke();
+
+      const spAng = clock * 4.2;
+      targetCtx.fillStyle = '#ffffff';
+      targetCtx.beginPath();
+      targetCtx.arc(18.5 + Math.cos(spAng) * 6.5, orbY + Math.sin(spAng) * 4.5, 1.25, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      targetCtx.restore();
+
+      // Mini HP bar under hero in gameplay
+      if (showMiniHp && player.hp < player.maxHp) {
+        const bw = 46;
+        const bh = 5;
+        const bx = x - bw / 2;
+        const by = y + 24 * spriteScale;
+        targetCtx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+        targetCtx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+        targetCtx.fillStyle = '#ff5666';
+        targetCtx.fillRect(bx, by, bw * clamp(player.hp / player.maxHp, 0, 1), bh);
+      }
+    }
+
+    function drawEnemy(e, sx, sy) {
+      ctx.save();
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(sx, sy + e.radius * 0.88, e.radius * 1.0, e.radius * 0.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Wolf dash telegraph ring
+      if (e.type === 'wolf' && e.aiState === 'windup') {
+        ctx.strokeStyle = 'rgba(255, 86, 128, 0.85)';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(sx, sy, e.radius + 8 + Math.sin(animClock * 26) * 2.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Boss charge ground warning lane / summon ring
+      if (e.type === 'boss') {
+        if (e.aiState === 'chargeWindup') {
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.rotate(Math.atan2(e.dashDirY, e.dashDirX));
+          const laneGrad = ctx.createLinearGradient(0, 0, 330, 0);
+          laneGrad.addColorStop(0, 'rgba(255, 82, 34, 0.45)');
+          laneGrad.addColorStop(1, 'rgba(255, 82, 34, 0.05)');
+          ctx.fillStyle = laneGrad;
+          ctx.fillRect(0, -43, 330, 86);
+          ctx.strokeStyle = 'rgba(255, 165, 80, 0.8)';
+          ctx.lineWidth = 2.2;
+          ctx.strokeRect(0, -43, 330, 86);
+          ctx.restore();
+        } else if (e.aiState === 'summon') {
+          ctx.strokeStyle = 'rgba(255, 148, 56, 0.85)';
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 96 + Math.sin(animClock * 16) * 6, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      const isHurt = e.hurtTimer > 0;
+      const isSlow = e.slowTimer > 0;
+
+      ctx.translate(sx, sy);
+      ctx.scale(e.facing * SPRITE_SCALE, SPRITE_SCALE);
+
+      if (e.type === 'jelly') {
+        // Base-anchored wobble + volume-preserving squash-and-stretch
+        const hop = Math.abs(Math.sin(e.animPhase)) * 5.5;
+        const sqX = 1 + Math.sin(e.animPhase * 2) * 0.13;
+        const sqY = 1 / sqX;
+        const wobble = Math.sin(e.animPhase * 1.5) * 0.09;
+        ctx.translate(0, -hop + 12);
+        ctx.transform(1, 0, wobble, 1, 0, 0);
+        ctx.scale(sqX, sqY);
+        ctx.translate(0, -12);
+
+        const g = ctx.createRadialGradient(-4, -5, 2, 0, 1, 17);
+        if (isHurt) {
+          g.addColorStop(0, '#fff');
+          g.addColorStop(1, '#ff7388');
+        } else if (isSlow) {
+          g.addColorStop(0, '#d8f6ff');
+          g.addColorStop(1, '#4ca3d9');
+        } else {
+          g.addColorStop(0, '#f2ccff');
+          g.addColorStop(0.52, '#a755e8');
+          g.addColorStop(1, '#5a189a');
+        }
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 2, 15, Math.PI, 0);
+        ctx.quadraticCurveTo(16, 13, 0, 13);
+        ctx.quadraticCurveTo(-16, 13, -15, 2);
+        ctx.fill();
+
+        // Crisp dark-violet outline & translucent inner rim glow
+        ctx.strokeStyle = isHurt ? 'rgba(130, 18, 42, 0.8)' : 'rgba(42, 10, 72, 0.72)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(246, 204, 255, 0.42)';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(-10, 10);
+        ctx.quadraticCurveTo(0, 12.2, 10, 10);
+        ctx.stroke();
+
+        // Tiny floating inner jelly bubbles
+        ctx.fillStyle = 'rgba(255, 232, 255, 0.35)';
+        ctx.beginPath();
+        ctx.arc(-6, 5.5, 1.7, 0, Math.PI * 2);
+        ctx.arc(-2.5, 8.2, 1.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Prominent curved glossy highlight + crisp specular dot
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.62)';
+        ctx.beginPath();
+        ctx.ellipse(-5.5, -5.2, 4.8, 2.4, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+        ctx.beginPath();
+        ctx.arc(-10, -1, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cute rosy cheeks
+        ctx.fillStyle = 'rgba(255, 130, 185, 0.62)';
+        ctx.beginPath();
+        ctx.ellipse(-1.2, 6.2, 2.4, 1.45, 0, 0, Math.PI * 2);
+        ctx.ellipse(11.4, 6.2, 2.4, 1.45, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Glossy dark eyes with crisp white eye-shine dots + cute curved mouth
+        ctx.fillStyle = '#1b072e';
+        ctx.beginPath();
+        ctx.arc(1.8, 3, 2.25, 0, Math.PI * 2);
+        ctx.arc(9.2, 3, 2.25, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(2.5, 2.1, 0.9, 0, Math.PI * 2);
+        ctx.arc(9.9, 2.1, 0.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#290c42';
+        ctx.lineWidth = 1.15;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(5.5, 5.2, 1.9, 0.15, Math.PI - 0.15);
+        ctx.stroke();
+      } else if (e.type === 'bat') {
+        const flap = Math.sin(e.animPhase) * 10;
+        ctx.translate(0, Math.cos(e.animPhase * 0.5) * 3);
+
+        // Scalloped bat wings with dark outline + membrane ribs
+        const wingFill = isHurt ? '#ffb8c4' : isSlow ? '#6dc2e8' : '#2a416e';
+        const wingStroke = 'rgba(14, 22, 42, 0.8)';
+        const ribStroke = isHurt ? '#ffe2e8' : '#4a6db0';
+
+        // Left wing
+        ctx.fillStyle = wingFill;
+        ctx.strokeStyle = wingStroke;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-2, 0);
+        ctx.quadraticCurveTo(-14, -12 + flap, -21, -2 + flap * 0.85);
+        ctx.quadraticCurveTo(-16, 4 + flap * 0.6, -13, 6.5 + flap * 0.45);
+        ctx.quadraticCurveTo(-9, 3 + flap * 0.3, -4, 4.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Right wing
+        ctx.beginPath();
+        ctx.moveTo(2, 0);
+        ctx.quadraticCurveTo(14, -12 + flap, 21, -2 + flap * 0.85);
+        ctx.quadraticCurveTo(16, 4 + flap * 0.6, 13, 6.5 + flap * 0.45);
+        ctx.quadraticCurveTo(9, 3 + flap * 0.3, 4, 4.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Wing membrane ribs
+        ctx.strokeStyle = ribStroke;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-4, 0.5); ctx.lineTo(-14, -3 + flap * 0.6);
+        ctx.moveTo(-4, 2); ctx.lineTo(-12, 4.5 + flap * 0.4);
+        ctx.moveTo(4, 0.5); ctx.lineTo(14, -3 + flap * 0.6);
+        ctx.moveTo(4, 2); ctx.lineTo(12, 4.5 + flap * 0.4);
+        ctx.stroke();
+
+        // Body & pointed ears
+        const g = ctx.createRadialGradient(-2, -3, 1, 0, 0, 11);
+        g.addColorStop(0, isHurt ? '#fff' : '#6591db');
+        g.addColorStop(1, isHurt ? '#ff697a' : '#1b2642');
+        ctx.fillStyle = g;
+        ctx.strokeStyle = wingStroke;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.ellipse(0, 1, 8.8, 10.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Chest fur highlight
+        ctx.fillStyle = 'rgba(176, 212, 255, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(0.5, 4.5, 4.5, 4.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pointed ears + inner violet-pink ear triangles
+        ctx.fillStyle = isHurt ? '#ff99aa' : '#2a416e';
+        ctx.beginPath();
+        ctx.moveTo(-6, -6); ctx.lineTo(-8.5, -14.5); ctx.lineTo(-2, -8); ctx.closePath();
+        ctx.moveTo(6, -6); ctx.lineTo(8.5, -14.5); ctx.lineTo(2, -8); ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#c482ff';
+        ctx.beginPath();
+        ctx.moveTo(-5.5, -7.2); ctx.lineTo(-7.3, -12.3); ctx.lineTo(-3.2, -8.3); ctx.closePath();
+        ctx.moveTo(5.5, -7.2); ctx.lineTo(7.3, -12.3); ctx.lineTo(3.2, -8.3); ctx.closePath();
+        ctx.fill();
+
+        // Glowing amber eyes with dark pupils
+        ctx.fillStyle = '#ffd159';
+        ctx.beginPath();
+        ctx.arc(2, -1, 2.1, 0, Math.PI * 2);
+        ctx.arc(6.6, -1, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#241100';
+        ctx.beginPath();
+        ctx.arc(2.3, -1, 0.85, 0, Math.PI * 2);
+        ctx.arc(6.9, -1, 0.85, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Two tiny white fangs
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(1.8, 3.2); ctx.lineTo(2.7, 5.7); ctx.lineTo(3.6, 3.2);
+        ctx.moveTo(5.2, 3.2); ctx.lineTo(6.1, 5.7); ctx.lineTo(7.0, 3.2);
+        ctx.fill();
+      } else if (e.type === 'shroom') {
+        const waddle = Math.sin(e.animPhase) * 0.1;
+        const sq = 1 + Math.sin(e.animPhase * 2) * 0.06;
+        ctx.rotate(waddle);
+        ctx.scale(sq, 2 - sq);
+
+        // Little stepping feet
+        const footStep = Math.sin(e.animPhase) * 2.8;
+        ctx.fillStyle = '#bfa98a';
+        ctx.beginPath();
+        ctx.ellipse(-4.5, 14.5 + footStep * 0.4, 3.5, 2.2, 0, 0, Math.PI * 2);
+        ctx.ellipse(4.5, 14.5 - footStep * 0.4, 3.5, 2.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Stalk body (manual rounded rect for full Safari compatibility)
+        ctx.fillStyle = isHurt ? '#ffe0e5' : '#eadfce';
+        ctx.strokeStyle = 'rgba(72, 46, 38, 0.72)';
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(-4, -1);
+        ctx.lineTo(4, -1);
+        ctx.quadraticCurveTo(8, -1, 8, 3);
+        ctx.lineTo(8, 11);
+        ctx.quadraticCurveTo(8, 15, 4, 15);
+        ctx.lineTo(-4, 15);
+        ctx.quadraticCurveTo(-8, 15, -8, 11);
+        ctx.lineTo(-8, 3);
+        ctx.quadraticCurveTo(-8, -1, -4, -1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Cream gill underside under the cap + gill lines
+        ctx.fillStyle = '#d4c1ab';
+        ctx.beginPath();
+        ctx.ellipse(0, 1.5, 15.2, 3.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(130, 82, 86, 0.42)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-10, 1.8); ctx.lineTo(-7, 3.2);
+        ctx.moveTo(-4, 2.2); ctx.lineTo(-3, 3.8);
+        ctx.moveTo(4, 2.2); ctx.lineTo(3, 3.8);
+        ctx.moveTo(10, 1.8); ctx.lineTo(7, 3.2);
+        ctx.stroke();
+
+        // Mushroom cap
+        const capGrad = ctx.createRadialGradient(-4, -9, 2, 0, -5, 19);
+        if (isHurt) {
+          capGrad.addColorStop(0, '#fff');
+          capGrad.addColorStop(1, '#ff687c');
+        } else if (isSlow) {
+          capGrad.addColorStop(0, '#b5f3ff');
+          capGrad.addColorStop(1, '#3b7fa8');
+        } else {
+          capGrad.addColorStop(0, '#ff74a8');
+          capGrad.addColorStop(1, '#9b1c48');
+        }
+        ctx.fillStyle = capGrad;
+        ctx.beginPath();
+        ctx.arc(0, -2, 17, Math.PI, 0);
+        ctx.quadraticCurveTo(17, 3, 0, 3);
+        ctx.quadraticCurveTo(-17, 3, -17, -2);
+        ctx.fill();
+
+        // Dark-crimson cap outline + glossy cap highlight
+        ctx.strokeStyle = isHurt ? 'rgba(140, 22, 42, 0.8)' : 'rgba(92, 12, 42, 0.78)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(-6.5, -11.5, 4.5, 2.0, -0.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Glowing aura + bioluminescent spots
+        const spots = [[-7, -9, 2.7], [4, -12, 3.1], [10, -5, 2.1]];
+        ctx.fillStyle = 'rgba(255, 233, 153, 0.32)';
+        for (let s = 0; s < spots.length; s++) {
+          ctx.beginPath();
+          ctx.arc(spots[s][0], spots[s][1], spots[s][2] + 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#ffe999';
+        for (let s = 0; s < spots.length; s++) {
+          ctx.beginPath();
+          ctx.arc(spots[s][0], spots[s][1], spots[s][2], 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Soft blush/spore cheeks
+        ctx.fillStyle = 'rgba(255, 132, 174, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(-1.2, 8.8, 2.0, 1.2, 0, 0, Math.PI * 2);
+        ctx.ellipse(8.2, 8.8, 2.0, 1.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Grumpy lime eyes with dark pupils & angled eyebrows
+        ctx.fillStyle = '#a3ff57';
+        ctx.beginPath();
+        ctx.arc(1, 6.2, 2.2, 0, Math.PI * 2);
+        ctx.arc(6.5, 6.2, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#1b3608';
+        ctx.beginPath();
+        ctx.arc(1.3, 6.2, 0.9, 0, Math.PI * 2);
+        ctx.arc(6.8, 6.2, 0.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#5c2432';
+        ctx.lineWidth = 1.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-1.2, 3.5); ctx.lineTo(2.6, 4.6);
+        ctx.moveTo(8.5, 3.5); ctx.lineTo(5.0, 4.6);
+        ctx.stroke();
+      } else if (e.type === 'turtle') {
+        const stomp = Math.sin(e.animPhase) * 2.5;
+
+        // Short armored tail
+        ctx.fillStyle = '#4e5948';
+        ctx.beginPath();
+        ctx.moveTo(-17, 4);
+        ctx.lineTo(-24, 6);
+        ctx.lineTo(-17, 8.5);
+        ctx.closePath();
+        ctx.fill();
+
+        // Heavy legs + armored claws
+        ctx.fillStyle = '#4e5948';
+        ctx.strokeStyle = 'rgba(24, 30, 22, 0.78)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.ellipse(-10, 14 + stomp * 0.5, 6, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(9, 14 - stomp * 0.5, 6, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#cfc4a6';
+        ctx.beginPath();
+        ctx.moveTo(-6, 15.5 + stomp * 0.5); ctx.lineTo(-3.5, 17.2 + stomp * 0.5); ctx.lineTo(-5.5, 18.2 + stomp * 0.5);
+        ctx.moveTo(13, 15.5 - stomp * 0.5); ctx.lineTo(15.5, 17.2 - stomp * 0.5); ctx.lineTo(13.5, 18.2 - stomp * 0.5);
+        ctx.fill();
+
+        // Armored head with brow ridge & eye pupil
+        ctx.fillStyle = isHurt ? '#ffd6dc' : '#6f7e67';
+        ctx.beginPath();
+        ctx.ellipse(17, 3, 8.2, 6.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = '#3d4738';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(16.5, -0.5);
+        ctx.lineTo(22.2, 0.2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffb347';
+        ctx.beginPath();
+        ctx.arc(20, 1.7, 1.95, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#241400';
+        ctx.beginPath();
+        ctx.arc(20.4, 1.7, 0.85, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Granite dome shell
+        const sg = ctx.createRadialGradient(-5, -8, 3, 0, 0, 22);
+        if (isHurt) {
+          sg.addColorStop(0, '#fff');
+          sg.addColorStop(1, '#ff7383');
+        } else if (isSlow) {
+          sg.addColorStop(0, '#b5ebff');
+          sg.addColorStop(1, '#39627d');
+        } else {
+          sg.addColorStop(0, '#96a590');
+          sg.addColorStop(0.65, '#4b5748');
+          sg.addColorStop(1, '#2a3228');
+        }
+        ctx.fillStyle = sg;
+        ctx.strokeStyle = 'rgba(20, 26, 20, 0.82)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 6, 20, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Faceted hexagonal stone plate outlines & upper specular highlight
+        ctx.strokeStyle = 'rgba(24, 30, 22, 0.45)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-7, -3); ctx.lineTo(-3, -10); ctx.lineTo(4, -10); ctx.lineTo(8, -3); ctx.lineTo(4, 3); ctx.lineTo(-3, 3); ctx.closePath();
+        ctx.moveTo(-19, 4); ctx.lineTo(19, 4);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(225, 242, 220, 0.22)';
+        ctx.beginPath();
+        ctx.ellipse(-6, -8, 5.5, 2.3, -0.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Small green moss tuft on shell rim
+        ctx.fillStyle = '#539e5a';
+        ctx.beginPath();
+        ctx.ellipse(-11, 2.5, 4.2, 2.1, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Two-layer glowing amber crack pattern
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(244, 165, 58, 0.52)';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(-10, 1); ctx.lineTo(-3, -6); ctx.lineTo(5, -3); ctx.lineTo(12, 2);
+        ctx.moveTo(-3, -6); ctx.lineTo(-1, -13);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#fff0a8';
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+      } else if (e.type === 'wolf') {
+        const runBob = Math.abs(Math.sin(e.animPhase)) * 3.5;
+        ctx.translate(0, -runBob);
+
+        // Bushy shadow tail with glowing violet tip
+        ctx.fillStyle = isHurt ? '#ff99aa' : '#2a1945';
+        ctx.strokeStyle = 'rgba(14, 8, 26, 0.8)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-12, 2);
+        ctx.quadraticCurveTo(-25, -5, -23, 6.5);
+        ctx.lineTo(-10, 7.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#b478ff';
+        ctx.beginPath();
+        ctx.ellipse(-20.5, 3.8, 3.2, 2.1, -0.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 4-legged gallop animation (back pair behind body)
+        const leg = Math.sin(e.animPhase) * 6;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#251440';
+        ctx.lineWidth = 3.3;
+        ctx.beginPath();
+        ctx.moveTo(-10, 7); ctx.lineTo(-13 + leg * 0.85, 16);
+        ctx.moveTo(5, 7); ctx.lineTo(6 - leg * 0.85, 16);
+        ctx.stroke();
+
+        // Lupine body
+        const wg = ctx.createLinearGradient(-15, -10, 15, 10);
+        if (isHurt) {
+          wg.addColorStop(0, '#fff');
+          wg.addColorStop(1, '#ff5f78');
+        } else if (isSlow) {
+          wg.addColorStop(0, '#7cc9f0');
+          wg.addColorStop(1, '#2b476e');
+        } else {
+          wg.addColorStop(0, '#623896');
+          wg.addColorStop(1, '#1c122e');
+        }
+        ctx.fillStyle = wg;
+        ctx.strokeStyle = 'rgba(14, 8, 26, 0.82)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 16, 10.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Spiky violet-indigo neck ruff / mane
+        ctx.fillStyle = isHurt ? '#ffa8b8' : '#7b48b8';
+        ctx.beginPath();
+        ctx.moveTo(4, -7);
+        ctx.lineTo(1, -13);
+        ctx.lineTo(6.5, -9);
+        ctx.lineTo(9, -12.5);
+        ctx.lineTo(10.5, -6);
+        ctx.lineTo(5, 6);
+        ctx.lineTo(1, 3);
+        ctx.closePath();
+        ctx.fill();
+
+        // Head & snout
+        ctx.fillStyle = wg;
+        ctx.beginPath();
+        ctx.ellipse(12, -3, 9.2, 7.6, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Pointed violet ears + inner ear highlights
+        ctx.fillStyle = '#995dff';
+        ctx.beginPath();
+        ctx.moveTo(6, -8); ctx.lineTo(5, -18.5); ctx.lineTo(11, -10); ctx.closePath();
+        ctx.moveTo(11, -9); ctx.lineTo(13, -18.5); ctx.lineTo(16, -9); ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#e5b8ff';
+        ctx.beginPath();
+        ctx.moveTo(6.8, -9.2); ctx.lineTo(6.3, -15.4); ctx.lineTo(9.8, -10.2); ctx.closePath();
+        ctx.moveTo(11.8, -9.8); ctx.lineTo(13.1, -15.4); ctx.lineTo(14.8, -9.8); ctx.closePath();
+        ctx.fill();
+
+        // Snout nose tip + tiny white fang
+        ctx.fillStyle = '#120820';
+        ctx.beginPath();
+        ctx.arc(20.2, -3.8, 1.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(16.8, -0.4); ctx.lineTo(17.8, 2.4); ctx.lineTo(18.8, -0.4);
+        ctx.fill();
+
+        // Piercing glowing eyes + bright core
+        const isDashing = e.aiState === 'windup' || e.aiState === 'dash';
+        ctx.fillStyle = isDashing ? '#ff4d6d' : '#d28eff';
+        ctx.beginPath();
+        ctx.arc(14.6, -4.6, 2.35, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = isDashing ? '#ffe3e8' : '#ffffff';
+        ctx.beginPath();
+        ctx.arc(15.0, -4.8, 0.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Front running legs
+        ctx.strokeStyle = '#3c2163';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(-7, 8); ctx.lineTo(-10 - leg, 16.5);
+        ctx.moveTo(7, 8); ctx.lineTo(9 + leg, 16.5);
+        ctx.stroke();
+      } else if (e.type === 'boss') {
+        const stomp = Math.abs(Math.sin(e.animPhase * 0.7)) * 4;
+        const fistSwing = Math.sin(e.animPhase * 0.7) * 5;
+        ctx.translate(0, -stomp);
+
+        // Ember aura glow
+        const aura = ctx.createRadialGradient(0, 0, 18, 0, 0, 66);
+        aura.addColorStop(0, 'rgba(255, 110, 32, 0.38)');
+        aura.addColorStop(1, 'rgba(255, 70, 16, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(0, 0, 66, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Massive obsidian-lava body
+        const bg = ctx.createRadialGradient(-10, -14, 6, 0, 0, 48);
+        if (isHurt) {
+          bg.addColorStop(0, '#fff');
+          bg.addColorStop(0.5, '#ff8866');
+          bg.addColorStop(1, '#aa2211');
+        } else {
+          bg.addColorStop(0, '#5e4542');
+          bg.addColorStop(0.6, '#2b1f21');
+          bg.addColorStop(1, '#140c0e');
+        }
+        ctx.fillStyle = bg;
+        ctx.strokeStyle = 'rgba(18, 8, 8, 0.9)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 2, 42, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Jagged shoulder rock plates + glowing magma vents
+        ctx.fillStyle = isHurt ? '#ff9988' : '#3d2c2c';
+        ctx.beginPath();
+        ctx.moveTo(-40, -6); ctx.lineTo(-52, -23); ctx.lineTo(-27, -29); ctx.closePath();
+        ctx.moveTo(40, -6); ctx.lineTo(52, -23); ctx.lineTo(27, -29); ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(255, 136, 40, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-36, -15); ctx.lineTo(-44, -20);
+        ctx.moveTo(36, -15); ctx.lineTo(44, -20);
+        ctx.stroke();
+
+        // Stomping clawed fists on left & right sides
+        for (let side = -1; side <= 1; side += 2) {
+          const fy = 16 + (side === -1 ? fistSwing : -fistSwing);
+          const fx = side * 40;
+          ctx.fillStyle = isHurt ? '#ff8b78' : '#2d1e20';
+          ctx.strokeStyle = '#120808';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.ellipse(fx, fy, 11.5, 10, side * 0.25, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(255, 135, 42, 0.8)';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(fx - 4, fy - 2); ctx.lineTo(fx + 4, fy + 2);
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffcb6b';
+          ctx.beginPath();
+          ctx.moveTo(fx - 5, fy + 8); ctx.lineTo(fx - 3, fy + 14); ctx.lineTo(fx - 1, fy + 8);
+          ctx.moveTo(fx + 1, fy + 8); ctx.lineTo(fx + 3, fy + 14); ctx.lineTo(fx + 5, fy + 8);
+          ctx.fill();
+        }
+
+        // Huge curved flaming horns with crisp outline & molten yellow tips
+        const hornGrad = ctx.createLinearGradient(0, -58, 0, -20);
+        hornGrad.addColorStop(0, '#fff08a');
+        hornGrad.addColorStop(0.5, '#ff7726');
+        hornGrad.addColorStop(1, '#4f1b16');
+        ctx.fillStyle = hornGrad;
+        ctx.strokeStyle = 'rgba(42, 10, 6, 0.85)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-20, -28);
+        ctx.quadraticCurveTo(-39, -57, -14, -61);
+        ctx.quadraticCurveTo(-22, -46, -11, -34);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(20, -28);
+        ctx.quadraticCurveTo(39, -57, 14, -61);
+        ctx.quadraticCurveTo(22, -46, 11, -34);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Two-pass pulsing molten lava cracks (soft glow + bright core)
+        const pulse = 0.65 + Math.sin(animClock * 5) * 0.35;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = `rgba(255, 118, 28, ${pulse * 0.72})`;
+        ctx.lineWidth = 5.4;
+        ctx.beginPath();
+        ctx.moveTo(-22, 16); ctx.lineTo(-8, 4); ctx.lineTo(4, 14); ctx.lineTo(22, 2);
+        ctx.moveTo(-8, 4); ctx.lineTo(-14, -14);
+        ctx.moveTo(10, -16); ctx.lineTo(4, 14);
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(255, 242, 166, ${pulse})`;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Furrowed rocky brow plates
+        ctx.fillStyle = '#1b1113';
+        ctx.beginPath();
+        ctx.moveTo(-20, -16); ctx.lineTo(-4, -9); ctx.lineTo(-16, -6); ctx.closePath();
+        ctx.moveTo(20, -16); ctx.lineTo(4, -9); ctx.lineTo(16, -6); ctx.closePath();
+        ctx.fill();
+
+        // Fierce glowing molten eyes + slit pupils
+        ctx.fillStyle = '#ffe97d';
+        ctx.beginPath();
+        ctx.ellipse(-11, -8, 5.8, 3.8, 0.25, 0, Math.PI * 2);
+        ctx.ellipse(11, -8, 5.8, 3.8, -0.25, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#5c1200';
+        ctx.beginPath();
+        ctx.ellipse(-11, -8, 1.3, 2.8, 0, 0, Math.PI * 2);
+        ctx.ellipse(11, -8, 1.3, 2.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Glowing magma maw + jagged fangs
+        ctx.fillStyle = '#ff6d1f';
+        ctx.beginPath();
+        ctx.moveTo(-12, 8);
+        ctx.quadraticCurveTo(0, 15, 12, 8);
+        ctx.quadraticCurveTo(0, 10, -12, 8);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffeeb0';
+        ctx.beginPath();
+        ctx.moveTo(-9, 8.6); ctx.lineTo(-7, 13.2); ctx.lineTo(-5, 8.8);
+        ctx.moveTo(5, 8.8); ctx.lineTo(7, 13.2); ctx.lineTo(9, 8.6);
+        ctx.fill();
+      }
+
+      ctx.restore();
+
+      // Slow frost tint indicator ring
+      if (isSlow && e.type !== 'boss') {
+        ctx.strokeStyle = 'rgba(130, 228, 255, 0.55)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(sx, sy, e.radius + 5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    function drawGem(g, sx, sy) {
+      const bob = Math.sin(g.phase) * 2.5;
+      const r = g.size;
+      ctx.save();
+      ctx.translate(sx, sy + bob);
+
+      if (g.type === 'heal') {
+        const glow = ctx.createRadialGradient(0, 0, 1, 0, 0, r * 2);
+        glow.addColorStop(0, 'rgba(92, 255, 158, 0.5)');
+        glow.addColorStop(1, 'rgba(92, 255, 158, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#48f092';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-1.5, -r * 0.45, 3, r * 0.9);
+        ctx.fillRect(-r * 0.45, -1.5, r * 0.9, 3);
+      } else {
+        const isBig = g.xp >= 10;
+        const glow = ctx.createRadialGradient(0, 0, 1, 0, 0, r * 2.1);
+        glow.addColorStop(0, isBig ? 'rgba(255, 212, 92, 0.5)' : 'rgba(84, 222, 255, 0.48)');
+        glow.addColorStop(1, 'rgba(84, 222, 255, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 2.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = isBig ? '#ffd257' : '#57d8ff';
+        ctx.beginPath();
+        ctx.moveTo(0, -r);
+        ctx.lineTo(r * 0.78, 0);
+        ctx.lineTo(0, r);
+        ctx.lineTo(-r * 0.78, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 0.65);
+        ctx.lineTo(r * 0.35, -r * 0.08);
+        ctx.lineTo(0, r * 0.1);
+        ctx.lineTo(-r * 0.35, -r * 0.08);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function render() {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      let shakeX = 0;
+      let shakeY = 0;
+      if (shakeTimer > 0 && shakePower > 0) {
+        shakeX = rand(-shakePower, shakePower);
+        shakeY = rand(-shakePower, shakePower);
+      }
+
+      const camX = player.x - viewW * 0.5 + shakeX;
+      const camY = player.y - viewH * 0.5 + shakeY;
+
+      // 1. Procedural textured ground
+      drawProceduralGround(camX, camY);
+
+      // 2. Frost Aura field
+      const frostLvl = skillLvl('frost');
+      if (frostLvl > 0) {
+        const radius = 105 + frostLvl * 18;
+        const px = player.x - camX;
+        const py = player.y - camY;
+        const fg = ctx.createRadialGradient(px, py, radius * 0.2, px, py, radius);
+        fg.addColorStop(0, 'rgba(120, 232, 255, 0.04)');
+        fg.addColorStop(0.82, 'rgba(100, 215, 255, 0.14)');
+        fg.addColorStop(1, 'rgba(130, 235, 255, 0.35)');
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.arc(px, py, radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(165, 240, 255, 0.45)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(px, py, radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // 3. Flame Nova shockwave rings
+      for (let i = 0; i < novaRings.length; i++) {
+        const nr = novaRings[i];
+        const prog = 1 - nr.life / nr.maxLife;
+        const r = nr.maxRadius * prog;
+        const alpha = 1 - prog;
+        const sx = nr.x - camX;
+        const sy = nr.y - camY;
+        const rg = ctx.createRadialGradient(sx, sy, r * 0.55, sx, sy, r);
+        rg.addColorStop(0, 'rgba(255, 110, 40, 0)');
+        rg.addColorStop(0.75, `rgba(255, 128, 42, ${alpha * 0.42})`);
+        rg.addColorStop(1, `rgba(255, 224, 120, ${alpha * 0.85})`);
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 4. Gems
+      for (let i = 0; i < gems.length; i++) {
+        const g = gems[i];
+        const sx = g.x - camX;
+        const sy = g.y - camY;
+        if (sx < -40 || sx > viewW + 40 || sy < -40 || sy > viewH + 40) continue;
+        drawGem(g, sx, sy);
+      }
+
+      // 5. Enemies
+      for (let i = 0; i < enemies.length; i++) {
+        const e = enemies[i];
+        const sx = e.x - camX;
+        const sy = e.y - camY;
+        if (sx < -140 || sx > viewW + 140 || sy < -140 || sy > viewH + 140) continue;
+        drawEnemy(e, sx, sy);
+      }
+
+      // 6. Player Hero
+      drawHero(
+        ctx,
+        player.x - camX,
+        player.y - camY,
+        player.facing,
+        player.walkPhase,
+        player.hurtTimer,
+        player.invulnTimer,
+        animClock,
+        true,
+        SPRITE_SCALE
+      );
+
+      // 7. Orbiting Blades
+      const bladeLvl = skillLvl('blades');
+      if (bladeLvl > 0) {
+        const count = bladeLvl + 1;
+        const orbitR = 74 + bladeLvl * 7;
+        for (let b = 0; b < count; b++) {
+          const ang = player.bladeAngle + (b * Math.PI * 2) / count;
+          const bx = player.x + Math.cos(ang) * orbitR - camX;
+          const by = player.y + Math.sin(ang) * orbitR - camY;
+          ctx.save();
+          ctx.translate(bx, by);
+          ctx.rotate(ang + Math.PI * 0.5);
+
+          const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 16);
+          glow.addColorStop(0, 'rgba(136, 247, 210, 0.45)');
+          glow.addColorStop(1, 'rgba(136, 247, 210, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(0, 0, 16, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#d9fff2';
+          ctx.strokeStyle = '#4be8b0';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(0, -14);
+          ctx.lineTo(4.2, 4);
+          ctx.lineTo(0, 9);
+          ctx.lineTo(-4.2, 4);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // 8. Arcane Bolt Projectiles
+      for (let i = 0; i < projectiles.length; i++) {
+        const p = projectiles[i];
+        const sx = p.x - camX;
+        const sy = p.y - camY;
+        const glow = ctx.createRadialGradient(sx, sy, 1, sx, sy, 17);
+        glow.addColorStop(0, '#ffffff');
+        glow.addColorStop(0.38, '#57d8ff');
+        glow.addColorStop(1, 'rgba(87, 216, 255, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 17, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 9. Chain Lightning Bolts
+      for (let i = 0; i < lightningBolts.length; i++) {
+        const lb = lightningBolts[i];
+        const alpha = lb.life / lb.maxLife;
+        ctx.save();
+        ctx.strokeStyle = `rgba(158, 224, 255, ${alpha})`;
+        ctx.lineWidth = 3.2;
+        ctx.shadowColor = '#66b8ff';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        for (let k = 0; k < lb.points.length; k++) {
+          const pt = lb.points[k];
+          const sx = pt.x - camX;
+          const sy = pt.y - camY;
+          if (k === 0) {
+            ctx.moveTo(sx, sy);
+          } else {
+            const prev = lb.points[k - 1];
+            const mx = ((prev.x + pt.x) * 0.5) - camX + rand(-12, 12);
+            const my = ((prev.y + pt.y) * 0.5) - camY + rand(-12, 12);
+            ctx.lineTo(mx, my);
+            ctx.lineTo(sx, sy);
+          }
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 10. Particles
+      for (let i = 0; i < particles.length; i++) {
+        const pt = particles[i];
+        const sx = pt.x - camX;
+        const sy = pt.y - camY;
+        ctx.globalAlpha = clamp(pt.life / pt.maxLife, 0, 1);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(sx, sy, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // 11. Ambient Fireflies
+      for (let i = 0; i < fireflies.length; i++) {
+        const f = fireflies[i];
+        const sx = f.x - camX;
+        const sy = f.y - camY;
+        const a = 0.28 + (Math.sin(f.phase) * 0.5 + 0.5) * 0.52;
+        ctx.fillStyle = `rgba(235, 255, 185, ${a})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, f.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 12. Damage Numbers
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i < damageNums.length; i++) {
+        const dn = damageNums[i];
+        const sx = dn.x - camX;
+        const sy = dn.y - camY;
+        const a = clamp(dn.life / dn.maxLife, 0, 1);
+        ctx.globalAlpha = a;
+        ctx.font = dn.isCrit
+          ? '900 18px system-ui, sans-serif'
+          : dn.isPlayerHurt
+            ? '900 16px system-ui, sans-serif'
+            : '800 14px system-ui, sans-serif';
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.78)';
+        ctx.lineWidth = 3.2;
+        ctx.strokeText(dn.text, sx, sy);
+        ctx.fillStyle = dn.isHeal
+          ? '#6effa8'
+          : dn.isPlayerHurt
+            ? '#ff6b7d'
+            : dn.isCrit
+              ? '#ffe066'
+              : '#ffffff';
+        ctx.fillText(dn.text, sx, sy);
+      }
+      ctx.globalAlpha = 1;
+
+      // 13. Atmospheric Soft Edge Vignette + Hurt Vignette
+      const vig = ctx.createRadialGradient(
+        viewW * 0.5, viewH * 0.5, Math.min(viewW, viewH) * 0.44,
+        viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.78
+      );
+      vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      vig.addColorStop(1, 'rgba(10, 22, 15, 0.26)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      if (damageFlash > 0) {
+        const dv = ctx.createRadialGradient(
+          viewW * 0.5, viewH * 0.5, Math.min(viewW, viewH) * 0.25,
+          viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.72
+        );
+        dv.addColorStop(0, 'rgba(255, 30, 50, 0)');
+        dv.addColorStop(1, `rgba(255, 40, 60, ${damageFlash * 0.65})`);
+        ctx.fillStyle = dv;
+        ctx.fillRect(0, 0, viewW, viewH);
+      }
+
+      // 14. Mobile Virtual Joystick Overlay
+      if (joystick.active && state === 'playing') {
+        ctx.save();
+        ctx.fillStyle = 'rgba(20, 34, 28, 0.42)';
+        ctx.strokeStyle = 'rgba(244, 199, 98, 0.5)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(joystick.originX, joystick.originY, joystick.maxRadius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        const kg = ctx.createRadialGradient(
+          joystick.currX - 4, joystick.currY - 4, 2,
+          joystick.currX, joystick.currY, 22
+        );
+        kg.addColorStop(0, 'rgba(255, 240, 196, 0.92)');
+        kg.addColorStop(1, 'rgba(244, 199, 98, 0.72)');
+        ctx.fillStyle = kg;
+        ctx.beginPath();
+        ctx.arc(joystick.currX, joystick.currY, 21, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function renderStartPreview() {
+      if (state !== 'start') return;
+      previewCtx.clearRect(0, 0, 128, 128);
+      drawHero(previewCtx, 62, 74, 1, animClock * 4.2, 0, 0, animClock, false, 1.4);
+    }
+
+    // ==================== HUD & UI Sync ====================
+    function syncSkillChips() {
+      el.skillBar.innerHTML = '';
+      for (const [id, lvl] of Object.entries(player.skills)) {
+        if (lvl <= 0) continue;
+        const skill = SKILL_MAP[id];
+        if (!skill) continue;
+        const chip = document.createElement('div');
+        chip.className = 'skill-chip';
+        chip.title = `${skill.name} Lv.${lvl}`;
+        chip.innerHTML = `${skill.icon}<span>${lvl}</span>`;
+        el.skillBar.appendChild(chip);
+      }
+    }
+
+    function syncHUD() {
+      const hpPct = clamp((player.hp / player.maxHp) * 100, 0, 100);
+      el.hpBarFill.style.width = `${hpPct}%`;
+      el.hpText.textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
+
+      const xpPct = clamp((player.xp / player.xpNeeded) * 100, 0, 100);
+      el.xpBarFill.style.width = `${xpPct}%`;
+      el.lvlBadge.textContent = `Lv. ${player.level}`;
+      el.xpText.textContent = `${Math.floor(xpPct)}%`;
+
+      el.timerText.textContent = formatTime(gameTime);
+      el.killText.textContent = String(kills);
+
+      // Boss HUD
+      let activeBoss = null;
+      for (let i = 0; i < enemies.length; i++) {
+        if (enemies[i].type === 'boss' && enemies[i].hp > 0) {
+          activeBoss = enemies[i];
+          break;
+        }
+      }
+      if (activeBoss) {
+        el.bossHud.classList.remove('hidden');
+        const bPct = clamp((activeBoss.hp / activeBoss.maxHp) * 100, 0, 100);
+        el.bossName.textContent = `🔥 熔岩巨獸 (Lv.${bossTier})`;
+        el.bossHpText.textContent = `${Math.ceil(activeBoss.hp)} / ${activeBoss.maxHp}`;
+        el.bossHpFill.style.width = `${bPct}%`;
+      } else {
+        el.bossHud.classList.add('hidden');
+      }
+    }
+
+    function syncMuteLabels() {
+      const m = audio.muted;
+      el.btnMute.textContent = m ? '🔇' : '🔊';
+      el.btnStartMute.textContent = m ? '音效：靜音' : '音效：開啟';
+      el.btnPauseMute.textContent = m ? '音效：靜音' : '音效：開啟';
+    }
+
+    function toggleMuteAll() {
+      audio.unlock();
+      audio.toggleMute();
+      syncMuteLabels();
+    }
+
+    function refreshStartRecords() {
+      const best = Storage.load();
+      el.bestTimeVal.textContent = formatTime(best.bestTime);
+      el.bestKillsVal.textContent = String(best.bestKills);
+      el.bestLevelVal.textContent = `Lv. ${best.bestLevel}`;
+    }
+
+    // ==================== Game Lifecycle ====================
+    function resetGame() {
+      gameTime = 0;
+      lastWaveMinute = 0;
+      nextBossTime = 120;
+      bossTier = 0;
+      kills = 0;
+      bossesKilled = 0;
+      spawnTimer = 0.35;
+      bannerTimer = 0;
+      shakeTimer = 0;
+      shakePower = 0;
+      damageFlash = 0;
+
+      player.x = 0;
+      player.y = 0;
+      player.vx = 0;
+      player.vy = 0;
+      player.hp = 100;
+      player.maxHp = 100;
+      player.xp = 0;
+      player.xpNeeded = 18;
+      player.level = 1;
+      player.facing = 1;
+      player.walkPhase = 0;
+      player.hurtTimer = 0;
+      player.invulnTimer = 0;
+      player.regenAccum = 0;
+      player.skills = { bolt: 1 };
+      player.boltCd = 0.25;
+      player.lightningCd = 1.5;
+      player.novaCd = 2.5;
+      player.frostTickCd = 0.45;
+      player.bladeAngle = 0;
+
+      enemies = [];
+      projectiles = [];
+      gems = [];
+      particles = [];
+      damageNums = [];
+      lightningBolts = [];
+      novaRings = [];
+      fireflies = [];
+
+      resetInputs();
+      el.waveBanner.classList.remove('show');
+      syncSkillChips();
+      syncHUD();
+    }
+
+    function startGame() {
+      audio.unlock();
+      resetGame();
+      state = 'playing';
+      el.screenStart.classList.add('hidden');
+      el.screenPause.classList.add('hidden');
+      el.screenLevelUp.classList.add('hidden');
+      el.screenGameOver.classList.add('hidden');
+      el.hud.classList.remove('hidden');
+      // Spawn two gentle starter slimes nearby so combat begins right away
+      spawnEnemy('jelly', player.x + 250, player.y - 60);
+      spawnEnemy('jelly', player.x - 240, player.y + 80);
+    }
+
+    function pauseGame() {
+      if (state !== 'playing') return;
+      state = 'paused';
+      resetInputs();
+      el.pauseStats.innerHTML = `
+        <span>存活：<strong>${formatTime(gameTime)}</strong></span>
+        <span>擊殺：<strong>${kills}</strong></span>
+        <span>等級：<strong>Lv. ${player.level}</strong></span>
+      `;
+      el.screenPause.classList.remove('hidden');
+    }
+
+    function resumeGame() {
+      if (state !== 'paused') return;
+      audio.unlock();
+      el.screenPause.classList.add('hidden');
+      state = 'playing';
+    }
+
+    function goHome() {
+      resetGame();
+      state = 'start';
+      el.hud.classList.add('hidden');
+      el.screenPause.classList.add('hidden');
+      el.screenLevelUp.classList.add('hidden');
+      el.screenGameOver.classList.add('hidden');
+      refreshStartRecords();
+      el.screenStart.classList.remove('hidden');
+    }
+
+    function spawnBossEncounter() {
+      bossTier++;
+      const boss = spawnEnemy('boss');
+      audio.play('boss');
+      triggerShake(9, 0.5);
+      showBanner(`🔥 警告！第 ${bossTier} 隻【熔岩巨獸】降臨戰場！`, true);
+      syncHUD();
+      return boss;
+    }
+
+    function triggerGameOver() {
+      state = 'gameover';
+      resetInputs();
+      audio.play('gameover');
+      syncHUD();
+
+      const { isNewRecord, best } = Storage.saveRun(gameTime, kills, player.level);
+      el.newRecordBadge.classList.toggle('hidden', !isNewRecord);
+      el.overTime.textContent = formatTime(gameTime);
+      el.overKills.textContent = String(kills);
+      el.overLevel.textContent = `Lv. ${player.level}`;
+      el.overBosses.textContent = String(bossesKilled);
+
+      el.overBestTime.textContent = formatTime(best.bestTime);
+      el.overBestKills.textContent = String(best.bestKills);
+      el.overBestLevel.textContent = `Lv. ${best.bestLevel}`;
+
+      el.screenGameOver.classList.remove('hidden');
+    }
+
+    // Button listeners
+    el.btnStart.addEventListener('click', startGame);
+    el.btnStartMute.addEventListener('click', toggleMuteAll);
+    el.btnMute.addEventListener('click', toggleMuteAll);
+    el.btnPause.addEventListener('click', () => {
+      if (state === 'playing') pauseGame();
+      else if (state === 'paused') resumeGame();
+    });
+    el.btnResume.addEventListener('click', resumeGame);
+    el.btnPauseRestart.addEventListener('click', startGame);
+    el.btnPauseMute.addEventListener('click', toggleMuteAll);
+    el.btnPauseHome.addEventListener('click', goHome);
+    el.btnReplay.addEventListener('click', startGame);
+    el.btnOverHome.addEventListener('click', goHome);
+
+    // ==================== Main Animation Loop ====================
+    let lastFrameTime = performance.now();
+    function loop(now) {
+      const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
+      lastFrameTime = now;
+
+      update(dt);
+      render();
+      renderStartPreview();
+
+      requestAnimationFrame(loop);
+    }
+
+    // ==================== Debug Hook (?debug=1 only) ====================
+    const isDebugMode = (() => {
+      try {
+        return new URLSearchParams(window.location.search).get('debug') === '1';
+      } catch (_) {
+        return false;
+      }
+    })();
+
+    if (isDebugMode) {
+      window.__MS_DEBUG__ = {
+        getState: () => ({
+          time: gameTime,
+          kills,
+          level: player.level,
+          hp: player.hp,
+          enemies: enemies.reduce((count, e) => count + (e.hp > 0 ? 1 : 0), 0),
+          state
+        }),
+        killPlayer: () => {
+          if (state === 'playing') {
+            player.invulnTimer = 0;
+            hurtPlayer(Math.max(9999, player.maxHp * 10));
+          } else {
+            player.hp = 0;
+            el.screenStart.classList.add('hidden');
+            el.screenPause.classList.add('hidden');
+            el.screenLevelUp.classList.add('hidden');
+            triggerGameOver();
+          }
+          syncHUD();
+        },
+        gainXP: (n) => {
+          const amt = Number(n);
+          if (!Number.isFinite(amt) || amt <= 0) return;
+          gainXp(amt);
+          syncHUD();
+        },
+        spawnBoss: () => spawnBossEncounter()
+      };
+    }
+
+    // Init
+    initGroundSprites();
+    refreshStartRecords();
+    syncMuteLabels();
+    resetGame();
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>
